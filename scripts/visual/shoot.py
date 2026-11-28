@@ -3,7 +3,7 @@
 python3 shoot.py <run name> <port> [page,page]  -> shots/<run name>/<page>/<state>@<width>.png + styles.json
 
 Each page: loaded, scrolled to the bottom and back (fade-ins and lazy images done), then screenshots at
-20 widths; plus menu, homepage FAQ / reviews / lightbox, quiz screens, booking steps, and every element
+10 widths (one per layout band of the CSS; ALL_WIDTHS=1: 20 widths); plus menu, homepage FAQ / reviews / lightbox, quiz screens, booking steps, and every element
 forced into :hover and into :focus-visible (CDP). Transitions and animations are frozen, every scenario starts
 with an empty cache, and images are waited for after each resize, so two runs of the same files give the same
 pixels (apart from rare one-pixel flicker; proof.py shoots each side twice for that)."""
@@ -14,7 +14,10 @@ from playwright.sync_api import sync_playwright
 HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent  # the site
 SHOTS = pathlib.Path(os.environ.get('SHOTS_DIR', HERE / 'shots'))
-W = [320, 372, 388, 420, 500, 530, 570, 620, 670, 710, 740, 790, 840, 880, 930, 963, 985, 1010, 1060, 1280]
+# one width inside each band between the CSS breakpoints (360, 480, 600, 640, 720, 768, 820, 968, 1099)
+W = [320, 375, 540, 620, 700, 740, 800, 900, 1010, 1280]
+if os.environ.get('ALL_WIDTHS'):  # the full set: also close to each breakpoint
+    W = [320, 372, 388, 420, 500, 530, 570, 620, 670, 710, 740, 790, 840, 880, 930, 963, 985, 1010, 1060, 1280]
 NARROW = [w for w in W if w < 969]
 PAGES = sorted(p.name for p in ROOT.glob('*.html')) + ['rezervace/zruseni.html']
 NONVISUAL = ['transition', 'animation', 'cursor', 'pointer-events', 'user-select', 'touch-action',

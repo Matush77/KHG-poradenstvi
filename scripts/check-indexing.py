@@ -1,4 +1,4 @@
-"""Check that every public page stays indexable. See docs/REDESIGN-SHIP.md.
+"""Check that every public page stays indexable. See .claude/CLAUDE.md (section 0).
 
   python3 scripts/check-indexing.py          the files in this checkout (run before pushing to main)
   python3 scripts/check-indexing.py --live   the same pages on https://khgporadenstvi.cz (run after the deploy)

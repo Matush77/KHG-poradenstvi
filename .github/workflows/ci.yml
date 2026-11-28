@@ -52,8 +52,50 @@ jobs:
           path: booking-tests.log
           retention-days: 14
 
+  # Decides whether the visual proof is needed: a push that only touches docs, notes, booking tests or
+  # index files (sitemap, robots, llms.txt) cannot change how a page looks, so the 10+ minute job is skipped.
+  # Started by hand (Actions -> CI -> Run workflow) it always runs, at all 20 widths.
+  changes:
+    name: Anything visible changed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.base.outputs.ref }}
+      visual: ${{ steps.files.outputs.visual }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Pick the commit to compare with
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then ref="$PR_BASE"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != 0000000000000000000000000000000000000000 ] \
+               && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then ref="$PUSH_BEFORE"
+          else ref=HEAD~1; fi
+          echo "Comparing with $(git log --oneline -1 "$ref")"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: List the changed files
+        id: files
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ steps.base.outputs.ref }}
+        run: |
+          git diff --name-only "$REF" HEAD | tee changed.txt
+          visible=$(grep -Ev '^docs/|\.md$|^booking/tests/|^llms\.txt$|^robots\.txt$|^sitemap\.xml$|^scripts/check-indexing\.py$' changed.txt || true)
+          if [ "$EVENT" = workflow_dispatch ] || [ -n "$visible" ]; then echo visual=true >> "$GITHUB_OUTPUT"
+          else echo "Nothing visible changed: visual proof skipped." | tee -a "$GITHUB_STEP_SUMMARY"; echo visual=false >> "$GITHUB_OUTPUT"; fi
+
   visual:
     name: Visual proof (screenshots vs the previous commit)
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -76,27 +118,14 @@ jobs:
           pip install playwright==1.65.2 pillow==13.0.0
           python -m playwright install --with-deps chromium
 
-      - name: Pick the commit to compare with
-        id: base
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$EVENT" = pull_request ]; then ref="$PR_BASE"
-          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != 0000000000000000000000000000000000000000 ] \
-               && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then ref="$PUSH_BEFORE"
-          else ref=HEAD~1; fi
-          echo "Comparing with $(git log --oneline -1 "$ref")"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-
       # A difference is reported, not a failure (a design change is meant to differ); the job fails only if a
       # page does not load or throws a JavaScript error. The report is on the run's summary page.
       - name: Screenshots before vs after
         env:
           WORKERS: '4'
-          BEFORE: ${{ steps.base.outputs.ref }}
-        run: python scripts/visual/proof.py --before "$BEFORE"
+          BEFORE: ${{ needs.changes.outputs.ref }}
+          ALL: ${{ github.event_name == 'workflow_dispatch' && '--all-widths' || '' }}
+        run: python scripts/visual/proof.py --before "$BEFORE" $ALL
 
       - name: Keep the diff pictures
         if: always()

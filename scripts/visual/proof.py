@@ -1,6 +1,6 @@
 """Visual proof: does the site look the same as at another commit? See docs/VISUAL-PROOF.md.
 
-python3 scripts/visual/proof.py [--before REF] [--pages a.html,b.html] [--strict] [--real-booking]
+python3 scripts/visual/proof.py [--before REF] [--pages a.html,b.html] [--strict] [--real-booking] [--all-widths]
 
 - "before" = the site at REF (default HEAD, i.e. the last commit), unpacked with git archive into a temp folder;
   "after" = the working tree as it is now. In CI, REF is the previous commit of the push.
@@ -10,6 +10,7 @@ python3 scripts/visual/proof.py [--before REF] [--pages a.html,b.html] [--strict
   instead: the real free times are read (read-only), so the calendar, day, time and form steps are compared too.
 - Each side is shot twice (shoot.py). An image counts as different only if no "before" shot equals any "after"
   shot, which filters the rare one-pixel flicker of a single run.
+- Widths: 10 (one per layout band of the CSS); --all-widths shoots 20 (also next to each breakpoint).
 - Writes shots/report.md (also to $GITHUB_STEP_SUMMARY in CI) and, for each differing image, a diff picture in
   shots/diff/ (the "after" image with changed pixels in red).
 - Exit code: 1 if a page failed to load or threw a JavaScript error; with --strict also 1 if any image differs.
@@ -103,6 +104,7 @@ def main():
     ap.add_argument('--pages', default='')
     ap.add_argument('--strict', action='store_true')
     ap.add_argument('--real-booking', action='store_true')
+    ap.add_argument('--all-widths', action='store_true')
     args = ap.parse_args()
     if SHOTS.exists():
         shutil.rmtree(SHOTS)
@@ -119,7 +121,7 @@ def main():
         t0 = time.time()
         for name, port in (('before1', 8881), ('after1', 8880), ('before2', 8881), ('after2', 8880)):
             cmd = [PY, str(HERE / 'shoot.py'), name, str(port)] + ([args.pages] if args.pages else [])
-            r = subprocess.run(cmd, env=dict(os.environ, SHOTS_DIR=str(SHOTS)))
+            r = subprocess.run(cmd, env=dict(os.environ, SHOTS_DIR=str(SHOTS), **({'ALL_WIDTHS': '1'} if args.all_widths else {})))
             failed |= r.returncode != 0
             print(f'{name} done ({int(time.time() - t0)} s)', flush=True)
     finally:
