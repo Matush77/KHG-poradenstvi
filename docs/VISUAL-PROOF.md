@@ -38,6 +38,9 @@ compared. On your own machine `--real-booking` reads the real free times (read-o
 
 ## Running it locally
 
+Normally not needed: CI runs it on every push. Run it before pushing only for a big refactor of shared CSS or
+JS (with `--all-widths`), where you want the answer before the commit exists.
+
 Needs Python with `playwright` and `pillow` plus Playwright's Chromium (about 700 MB in
 `~/.cache/ms-playwright`). On the owner's machine that is the virtual environment `ui-lab/cascade/.venv`
 (set up 23 Nov); elsewhere: `python3 -m venv .venv && .venv/bin/pip install playwright pillow &&

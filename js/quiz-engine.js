@@ -1,10 +1,9 @@
 /* ==========================================
-   QUIZ ENGINE - shared by quiz-overthinking, quiz-prokrastinace and quiz-toxicky-vztah (23 Nov: was copied into
-   each quiz's own file). The page defines, in an inline script before this file:
-     quizConfig              { storageKey, shareText, redFlagResult?, questions: [{ id, text, options: [{ text, score, redFlag? }] }] }
-     resultInterpretations   { key: { range: [min, max], title, color, description, recommendations, cta, showCta?, showCrisis? } }
-                             in order; the first one is also the result when no range matches
-   quiz-zdrave-hranice keeps its own script: a 5-point scale and a different result model.
+   QUIZ ENGINE - runs every quiz-*.html. The page defines, in an inline script before this file:
+     quizConfig              { storageKey, shareText?, redFlagResult?, questions: [{ id, text, options: [{ text, score, redFlag? }] }] }
+     resultInterpretations   { key: { range: [min, max], title, color, description, recommendations, cta?, showCta?, showCrisis? } }
+                             in order; the first one is also the result when no range matches.
+                             description is one text or a list of paragraphs.
    ========================================== */
 
 // Quiz State
@@ -218,6 +217,8 @@ class QuizController {
         this.introSection.style.display = 'none';
         this.quizSection.style.display = 'block';
         this.renderQuestion();
+        this.questionText.setAttribute('tabindex', '-1');
+        this.questionText.focus({ preventScroll: true });
     }
 
     renderQuestion(shouldScroll = true) {
@@ -373,7 +374,15 @@ class QuizController {
         // Populate results
         this.resultsTitle.textContent = result.title;
         this.resultsTitle.style.color = result.color;
-        this.resultsDescription.textContent = result.description;
+        if (Array.isArray(result.description)) {
+            this.resultsDescription.replaceChildren(...result.description.map(text => {
+                const p = document.createElement('p');
+                p.textContent = text;
+                return p;
+            }));
+        } else {
+            this.resultsDescription.textContent = result.description;
+        }
 
         // Populate recommendations
         this.recommendationsList.innerHTML = '';
@@ -392,20 +401,22 @@ class QuizController {
         }
 
         // Populate CTA
-        if (this.ctaHeading) {
+        if (this.ctaHeading && result.cta) {
             this.ctaHeading.textContent = result.cta.heading;
         }
-        if (this.ctaDescription) {
+        if (this.ctaDescription && result.cta) {
             this.ctaDescription.textContent = result.cta.description;
         }
-        if (this.ctaButton) {
+        if (this.ctaButton && result.cta) {
             this.ctaButton.textContent = result.cta.button;
         }
 
         // Clear saved progress
         this.state.clearProgress();
 
-        // Scroll to top
+        // Move focus to the result for screen readers, then scroll to top
+        this.resultsTitle.setAttribute('tabindex', '-1');
+        this.resultsTitle.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 

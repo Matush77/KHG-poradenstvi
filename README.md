@@ -9,14 +9,21 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 ## What's in it
 
 - **Homepage** with services, pricing, credentials, an FAQ accordion and an office photo gallery with a lightbox
-- **Blog** with 10 long-form articles and category filtering
+- **Blog** with 10 long-form articles
 - **Four self-assessment quizzes** (overthinking, procrastination, healthy boundaries, toxic relationships). Scoring runs entirely in the browser, so answers never leave the visitor's device. In the toxic-relationship quiz, high-risk results also show emergency and crisis-line contacts.
-- **Own booking page** (`rezervace.html`): every "Objednat se" button links straight to it; online or in person is chosen there
-- **Privacy page and cookie notice.** The site uses no analytics or tracking, and the notice script also removes old Google cookies left over from a previous version of the site.
+- **Own booking** (`rezervace.html` + `booking/`, PHP and SQLite): Stripe payment, Google Calendar events and Meet links, e-mails, cancelling and moving by link, and an hours page for the owner. Every "Objednat se" button links to it.
+- **Privacy page.** The site uses no analytics or tracking and shows no cookie notice; `js/privacy-consent.js` only removes leftovers of older versions and expires saved quiz progress after a day.
 
 ## Technical highlights
 
-**Shared header and footer without a build step.** A static site has no templating, so the shared parts live in `partials/`. `python3 scripts/sync.py` inserts them into every page and stamps every CSS/JS link with `?v=<hash of the file>`, so CSS and JS can be cached for a year. Its `--check` mode (also run by `scripts/check-indexing.py`) reports any page that is out of step. Pages stay fully static and load no extra requests at runtime. See [`docs/FOOTER-WORKFLOW.md`](docs/FOOTER-WORKFLOW.md).
+**Shared parts without a build step.** A static site has no templating, so the shared parts live in `partials/` and `python3 scripts/sync.py` copies them into every page. Never edit them inside a page; edit the partial and run the script. It:
+
+1. puts `partials/header.html` into every top-level page and marks the active menu item (Ceník, Blog, Kvízy);
+2. puts `partials/footer.html` into every top-level page;
+3. builds each page's CSS, the one inline `<style id="proposal">`, from `partials/theme/`: `base.css` (+ the page's `base-*` part) + `core.css` + the page's own part(s) + `tail.css`. `theme_for()` in the script says which parts a page gets; a new page needs a line there. The pages in `rezervace/` carry their own CSS;
+4. stamps every local `.js` link with `?v=<hash of the file>`, so JS can be cached for a year and a changed file still gets a new address. Never edit `?v=` by hand. Fonts are cached for a year too: a changed font gets a new file name.
+
+`python3 scripts/sync.py --check` only reports pages that are out of step; `scripts/check-indexing.py` runs it. The quizzes share `js/quiz-engine.js`; each quiz page defines its questions and results in an inline script.
 
 **SEO and structured data.** Every content page has its own meta description, canonical URL and Open Graph tags. The homepage has JSON-LD markup (`LocalBusiness`, `Person`, `Service`, `OfferCatalog`, `FAQPage`), and the site has a hand-maintained `sitemap.xml` and `robots.txt`.
 
@@ -39,20 +46,23 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 ├── index.html, blog.html, cenik.html, kviz.html, …   pages (deployed)
 ├── blog-*.html, quiz-*.html                          articles and quizzes
 ├── js/  fonts/  images/                              assets (deployed; all CSS is inline, from partials/theme/)
-├── partials/                                         shared header, footer
-├── scripts/                                          sync.py, check-indexing.py, visual/ (screenshot proof)
+├── partials/                                         shared header, footer, theme/ (all CSS)
+├── booking/                                          booking back end (PHP); tests in booking/tests/run.php
+├── scripts/                                          sync.py, check-indexing.py, deploy-test.sh, visual/ (screenshot proof)
 ├── .github/workflows/ci.yml                          CI: checks, booking tests, visual proof (docs/VISUAL-PROOF.md)
 └── docs/                                             developer notes
 ```
 
-`partials/`, `scripts/` and `docs/` are for development only. The site is deployed from this repository by Git, so they are on the server, but `.htaccess` answers any request for them with a 404.
+`partials/`, `scripts/`, `docs/` and `booking/` are not served: the site is deployed from this repository by Git, so they are on the server, but `.htaccess` answers any request for them with a 404 (the booking API is reached only through `/api/`).
 
 ## Running locally
 
-Any static file server works. For example:
+Any static file server works for the pages; the booking needs PHP:
 
 ```bash
-python -m http.server 8000
+python3 -m http.server 8000                              # pages only
+php -S 127.0.0.1:8830 -t . booking/router.php           # pages + booking API
+php booking/tests/run.php                               # booking tests (offline, dummy keys)
 ```
 
 ## What I'd do differently

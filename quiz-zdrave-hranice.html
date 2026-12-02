@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test osobních hranic: Umíte říct ne? | KHG Poradenství</title>
     <meta name="description" content="Krátký orientační test osobních hranic. Zjistěte, jak se Vám daří říkat ne, vnímat vlastní potřeby a udržet hranici bez nadměrných výčitek.">
-    <meta name="author" content="Mgr. Kristýna Hriciková Glattová">
 
     <meta property="og:title" content="Test osobních hranic: Umíte říct ne?">
     <meta property="og:description" content="12 otázek pro sebereflexi toho, jak vnímáte, sdělujete a chráníte své osobní hranice.">
@@ -3157,6 +3156,93 @@ main :is(p, li, dd) :is(strong, b) { color: var(--navy); font-weight: 600 !impor
 
     <script src="js/privacy-consent.js?v=f33eced6"></script>
     <script src="js/script.js?v=484cd372"></script>
-    <script src="js/quiz-zdrave-hranice.js?v=66d7670f"></script>
+    <!-- the questions and results of this quiz; js/quiz-engine.js runs them -->
+    <script>
+    // the five answers of every question; a reversed question scores them backwards
+    const ANSWERS = ['Téměř nikdy', 'Spíše ne', 'Někdy', 'Spíše ano', 'Téměř vždy'];
+    const scale = reversed => ANSWERS.map((text, i) => ({ text, score: reversed ? 4 - i : i }));
+
+    const quizConfig = {
+        storageKey: 'quiz-zdrave-hranice-progress',
+        questions: [
+            { id: 1, text: 'Když mě někdo požádá o něco, na co nemám čas nebo energii, dokážu odmítnout.', options: scale(false) },
+            { id: 2, text: 'Když řeknu „ne“, ještě dlouho přemýšlím, jestli jsem nebyl/a sobecký/á.', options: scale(true) },
+            { id: 3, text: 'Často souhlasím s něčím jen proto, abych druhého nezklamal/a.', options: scale(true) },
+            { id: 4, text: 'Dokážu říct, když je mi chování druhého nepříjemné.', options: scale(false) },
+            { id: 5, text: 'Když je někdo kvůli mému rozhodnutí zklamaný, mám potřebu své rozhodnutí změnit.', options: scale(true) },
+            { id: 6, text: 'Potřeby druhých často poznám dříve než svoje vlastní.', options: scale(true) },
+            { id: 7, text: 'Dokážu si vzít čas pro sebe, aniž bych měl/a pocit, že se za to musím omlouvat.', options: scale(false) },
+            { id: 8, text: 'Když někdo mou hranici nerespektuje, dokážu ji zopakovat a stát si za ní.', options: scale(false) },
+            { id: 9, text: 'Někdy něco dlouho toleruji a potom reaguji mnohem intenzivněji, než jsem původně chtěl/a.', options: scale(true) },
+            { id: 10, text: 'Mám pocit, že své „ne“ musím důkladně vysvětlit, aby bylo pro druhého přijatelné.', options: scale(true) },
+            { id: 11, text: 'Ve vztazích se dokážu rozhodovat také podle toho, co potřebuji já.', options: scale(false) },
+            { id: 12, text: 'Dokážu přijmout, že se na mě někdo může zlobit, aniž bych automaticky cítil/a, že jsem udělal/a něco špatně.', options: scale(false) }
+        ]
+    };
+
+    const resultInterpretations = {
+        pevne: {
+            range: [38, 48],
+            title: 'Vaše hranice jsou většinou pevné a pružné',
+            icon: '✓',
+            color: '#3f7652',
+            description: [
+                'Zdá se, že dokážete vnímat své potřeby a zároveň zůstávat v kontaktu s potřebami druhých. Umíte říct „ne“, vyjádřit, co vám není příjemné, a poměrně dobře nesete i situace, kdy s vaším rozhodnutím někdo nesouhlasí.',
+                'To neznamená, že nikdy neustoupíte nebo nepochybujete. Zdravé hranice nejsou neprůstřelná zeď. Mohou se měnit podle situace, vztahu i toho, co právě potřebujete. Důležité je, že máte možnost volby – Vaše „ano“ i vaše „ne“ mohou být skutečně vaše.'
+            ],
+            recommendations: [
+                'Všímejte si, ve kterých vztazích se vám hranice drží snadno a kde je to obtížnější.',
+                'Rozlišujte mezi vědomým kompromisem a automatickým ustoupením.',
+                'Dovolte svým hranicím měnit se podle situace a vaší aktuální kapacity.'
+            ]
+        },
+        udrzet: {
+            range: [27, 37],
+            title: 'Své hranice většinou vnímáte, ale někdy je těžké je udržet',
+            icon: '○',
+            color: '#2d5a7b',
+            description: [
+                'Pravděpodobně poměrně dobře poznáte, kdy vám něco nevyhovuje nebo kdy už je toho na vás příliš. Obtížnější může být hranici vyslovit nebo u ní zůstat ve chvíli, kdy druhý reaguje zklamáním, nesouhlasem nebo tlakem.',
+                'Možná řeknete „ne“, ale vzápětí začnete pochybovat, vysvětlovat nebo hledat způsob, jak nepříjemný pocit rychle napravit. Nespokojenost druhého však automaticky neznamená, že vaše hranice byla špatná.'
+            ],
+            recommendations: [
+                'Předem si připravte jednu krátkou větu, kterou můžete v náročné situaci použít.',
+                'Než odpovíte, dopřejte si čas slovy: „Potřebuji si to promyslet.“',
+                'Když přijdou výčitky, oddělte nepříjemný pocit od hodnocení svého rozhodnutí.'
+            ]
+        },
+        druzi: {
+            range: [16, 26],
+            title: 'Často dáváte přednost potřebám druhých',
+            icon: '↔',
+            color: '#9a712b',
+            description: [
+                'Ve vztazích můžete mít tendenci přizpůsobovat se, předcházet konfliktům nebo se starat o to, aby byli ostatní spokojení. Vaše vlastní potřeby se pak snadno dostávají na druhé místo.',
+                'Říct „ne“ může vyvolávat výčitky, obavu z konfliktu nebo strach, že druhého zklamete. Možná proto raději souhlasíte – a až později si uvědomíte, že jste vlastně souhlasit nechtěli.'
+            ],
+            recommendations: [
+                'Položte si otázku: „Říkám ano, protože opravdu chci, nebo protože se bojím říct ne?“',
+                'Začněte jednou malou hranicí v situaci, která pro vás není příliš ohrožující.',
+                'Zkuste odmítnutí vyslovit bez dlouhého obhajování a všimněte si, co ve vás následuje.'
+            ]
+        },
+        stranou: {
+            range: [0, 15],
+            title: 'Vaše vlastní potřeby často zůstávají stranou',
+            icon: '•',
+            color: '#a65f55',
+            description: [
+                'Možná jste si zvykli být tím, kdo vydrží, pomůže, přizpůsobí se nebo ustoupí. Může být pro vás obtížné poznat, co vlastně potřebujete vy, natož to vyslovit před druhými. Představa, že někoho odmítnete nebo zklamete, může přinášet výrazné napětí či pocit viny.',
+                'Dlouhodobě může takové fungování vést k vyčerpání, frustraci nebo pocitu, že ve vztazích není dost prostoru také pro vás. Nemusíte začínat velkým „ne“. Prvním krokem může být všimnout si okamžiků, kdy automaticky souhlasíte, přestože uvnitř cítíte něco jiného.'
+            ],
+            recommendations: [
+                'Jednou denně se zastavte a pojmenujte, co právě potřebujete vy.',
+                'Místo okamžitého souhlasu používejte větu: „Dám vám vědět později.“',
+                'Pokud je pro vás nastavování hranic dlouhodobě velmi náročné, zvažte podporu terapeuta nebo jiné důvěryhodné osoby.'
+            ]
+        }
+    };
+    </script>
+    <script src="js/quiz-engine.js?v=16c1e7aa"></script>
 </body>
 </html>
