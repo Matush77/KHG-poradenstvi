@@ -2,9 +2,6 @@
    INDIVIDUAL BLOG POST STYLES
    ========================================== */
 
-
-
-
 .blog-post-header > * {
     display: block;
 }
@@ -12,11 +9,6 @@
 .back-link {
     transition: var(--transition);
 }
-
-
-
-
-
 
 .blog-post-byline a {
     text-decoration: underline;
@@ -36,21 +28,6 @@
     display: block;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .article-safety-note a[href^="tel:"] {
     text-decoration: underline;
 }
@@ -59,9 +36,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
-
-
 
 .article-author-box {
     display: grid;
@@ -73,27 +47,21 @@
     object-fit: cover;
 }
 
-
-
 .article-author-box a {
     color: var(--primary);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-
-
 .related-articles-list {
     display: grid;
     list-style: none;
 }
 
-
 .related-articles-list a {
     height: 100%;
     transition: var(--transition);
 }
-
 
 .blog-post-cta {
     display: flex;
@@ -119,7 +87,6 @@
     display: block;
 }
 
-
 .blog-post-cta p {
     position: relative;
     z-index: 1;
@@ -130,23 +97,10 @@
     z-index: 1;
 }
 
-
 @media (max-width: 768px) {
-
-
-
-
-
-
-
-
-
     .article-examples {
         grid-template-columns: 1fr;
     }
-
-
-
 
 }
 

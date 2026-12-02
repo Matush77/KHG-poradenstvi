@@ -1,7 +1,5 @@
 
 
-
-
 .pricing-hero { background: var(--paper); padding-bottom: 0; }
 .pricing-hero-content { max-width: 1200px; margin: 0 auto; }  
 .pricing-title { font-size: var(--fs-h1); line-height: 1.08; margin: 0 0 16px; }
@@ -9,7 +7,6 @@
 @media (min-width: 769px) {
   .pricing-intro { margin: 0; }
 }
-
 
 .pricing-main { background: var(--paper); padding: var(--section-head-gap) 0 var(--section-y); }
 .pricing-grid { max-width: none; margin: 0; gap: var(--card-gap); }
@@ -30,20 +27,17 @@
 .pricing-facts li::before { display: none; }
 .pricing-card .btn { width: 100%; margin-top: auto; }
 
-
 .pricing-info-band { background: var(--sky); padding-block: var(--section-y); }
 .pricing-information { max-width: none; margin: 0; padding: 0; background: none; border-radius: 0; }
-.pricing-information > h2 { font-size: var(--fs-h2); line-height: 1.15; text-align: center; margin: 0 0 var(--section-head-gap); }
+.pricing-information > h2 { font-size: var(--fs-h2); line-height: 1.15;  margin: 0 0 var(--section-head-gap); }
 .pricing-info-grid { gap: 0; }
 .pricing-info-item { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 24px 0; }
 .pricing-info-item h3 { font-family: var(--font-heading); font-size: var(--fs-lead); font-weight: 600 !important; color: var(--navy); margin: 0 0 8px; }
 .pricing-info-item p { font-size: var(--fs-body, 1.0625rem); color: var(--slate); max-width: 66ch; }
 @media (min-width: 769px) {
-  .pricing-information > h2 { text-align: left; }
   .pricing-info-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--card-gap); }
   .pricing-info-item { padding-bottom: 0; }
 }
-
 
 .pricing-cta-band { background: var(--paper); padding-block: var(--section-y); }
 .pricing-first-session { max-width: none; margin: 0; text-align: left; background: var(--peach); border-radius: var(--r-lg); padding: var(--panel-pad); }
@@ -52,14 +46,12 @@
 .pricing-first-session .btn { margin: 0; }
 @media (max-width: 480px) { .pricing-first-session .btn { width: 100%; } }
 
-
 .pricing-facts, .pricing-facts li, .pricing-card#online .pricing-facts, .pricing-card#online .pricing-facts li,
 .pricing-card#osobne .pricing-facts, .pricing-card#osobne .pricing-facts li { border-top: 0; border-bottom: 0; }
 .pricing-facts li { padding: 4px 0; color: var(--navy); font-weight: 500; }
 .pricing-info-grid { border-top: 0; }
 .pricing-info-item { border-bottom: 0; }
 .pricing-info-item:first-child { padding-top: 0; }
-
 
 /* Extra sessions outside the regular schedule (26 Nov, layout "A"): a third price card with the same anatomy as the
    two above (name, price, rows, action), white with a peach edge; Kristýna's text sits under the cards as a note.

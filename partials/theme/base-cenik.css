@@ -6,10 +6,6 @@
     padding: 134px 0 var(--space-2xl);
 }
 
-
-
-
-
 .pricing-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -20,12 +16,9 @@
     flex-direction: column;
 }
 
-
 .pricing-price {
     display: flex;
 }
-
-
 
 .pricing-facts {
     padding: 0;
@@ -44,25 +37,18 @@
     font-weight: 700;
 }
 
-
-
 .pricing-information > h2 {
     margin-bottom: var(--space-lg);
-    text-align: center;
+
 }
 
 .pricing-info-grid {
     display: grid;
 }
 
-
-
 .pricing-info-item p {
     margin-bottom: 0;
 }
-
-
-
 
 @media (max-width: 820px) {
     .pricing-grid,
@@ -77,22 +63,9 @@
         padding: 94px 0 var(--space-lg);
     }
 
-
-
-
-
-
-
-
-
-
-
     .pricing-information > h2 {
         margin-bottom: var(--space-sm);
     }
-
-
-
 
 }
 

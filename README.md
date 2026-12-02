@@ -20,7 +20,7 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 
 1. puts `partials/header.html` into every top-level page and marks the active menu item (Ceník, Blog, Kvízy);
 2. puts `partials/footer.html` into every top-level page;
-3. builds each page's CSS, the one inline `<style id="proposal">`, from `partials/theme/`: `base.css` (+ the page's `base-*` part) + `core.css` + the page's own part(s) + `tail.css`. `theme_for()` in the script says which parts a page gets; a new page needs a line there. The pages in `rezervace/` carry their own CSS;
+3. builds each page's CSS, the one inline `<style id="proposal">`, from `partials/theme/`: `base.css` (+ the page's `base-*` part) + `core.css` + the page's own part(s) + `tail.css`. `theme_for()` in the script says which parts a page gets; a new page needs a line there. Comments and rules whose classes or ids the page (and its JS) never uses are left out, so each page carries only CSS that can apply to it. The pages in `rezervace/` carry their own CSS;
 4. stamps every local `.js` link with `?v=<hash of the file>`, so JS can be cached for a year and a changed file still gets a new address. Never edit `?v=` by hand. Fonts are cached for a year too: a changed font gets a new file name.
 
 `python3 scripts/sync.py --check` only reports pages that are out of step; `scripts/check-indexing.py` runs it. The quizzes share `js/quiz-engine.js`; each quiz page defines its questions and results in an inline script.

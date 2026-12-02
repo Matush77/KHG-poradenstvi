@@ -8,10 +8,6 @@
     transition: var(--transition);
 }
 
-
-
-
-
 .quiz-intro-byline a {
     text-decoration: underline;
     text-decoration-color: rgba(45, 90, 123, 0.35);
@@ -30,8 +26,6 @@
     object-fit: cover;
 }
 
-
-
 .quiz-info-boxes {
     display: flex;
     gap: var(--space-md);
@@ -49,8 +43,6 @@
     flex-shrink: 0;
 }
 
-
-
 /* Quiz Section */
 
 /* Progress Bar */
@@ -60,7 +52,6 @@
     justify-content: space-between;
     align-items: center;
 }
-
 
 .quiz-progress-bar {
     width: 100%;
@@ -77,7 +68,6 @@
 .quiz-card {
     margin: 0 auto;
 }
-
 
 /* Options */
 .quiz-options {
@@ -99,8 +89,6 @@
     position: relative;
 }
 
-
-
 .quiz-option input[type="radio"] {
     appearance: none;
     width: 24px;
@@ -112,12 +100,11 @@
     flex-shrink: 0;
 }
 
-
 .quiz-option input[type="radio"]:checked::after {
     content: '';
     width: 12px;
     height: 12px;
-    background: var(--primary);
+
     border-radius: 50%;
     position: absolute;
     top: 50%;
@@ -135,36 +122,21 @@
     flex: 1;
 }
 
-.quiz-option.selected .quiz-option-label {
-    font-weight: 500;
-}
-
 /* Navigation Buttons */
 .quiz-navigation {
     display: flex;
     justify-content: space-between;
 }
 
-
-
 .quiz-btn-next:disabled {
     opacity: 0.5;
 }
-
 
 /* Results Section */
 
 .quiz-results-card {
     margin: 0 auto;
 }
-
-
-
-
-
-
-
-
 
 .quiz-results-recommendations ul {
     padding: 0;
@@ -184,8 +156,6 @@
     color: var(--bg-light);
 }
 
-
-
 .quiz-crisis-help {
     color: var(--text-dark);
 }
@@ -194,16 +164,9 @@
     display: none;
 }
 
-
-
-
 .quiz-crisis-help a {
     text-decoration: underline;
 }
-
-
-
-
 
 .quiz-result-disclaimer p {
     margin: 0;
@@ -227,12 +190,6 @@
     align-items: center;
     cursor: pointer;
 }
-
-
-
-
-
-
 
 /* Restart Quiz */
 
@@ -265,38 +222,15 @@
 
 /* Responsive Design */
 @media (max-width: 768px) {
-
-
-
-
-
     .quiz-info-boxes {
         flex-direction: column;
     }
-
-
-
 
     .quiz-progress-info {
         display: flex;
         justify-content: space-between;
         align-items: center;
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     .share-buttons {
         flex-direction: column;
@@ -306,7 +240,6 @@
         width: 100%;
     }
 }
-
 
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
@@ -328,10 +261,6 @@
         display: none;
     }
 
-
-    body {
-        background: white;
-    }
 }
 
 /* ==========================================================================

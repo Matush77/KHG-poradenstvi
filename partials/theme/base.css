@@ -67,21 +67,19 @@
 
 :root {
     /* Color Palette - Calm & Professional */
-    --primary: #2D5A7B;
-    --primary-dark: #1e3d52;
-    --primary-light: #4A7B9D;
-    --accent: #E8927C;
-    --accent-light: #F5B5A5;
-    --text-dark: #2C3E50;
-    --text-medium: #5A6C7D;
-    --text-light: #7F8C9A;
-    --bg-cream: #FAF8F5;
-    --bg-light: #FFFFFF;
-    --border-light: #E8E8E8;
+
+    
+
+    
+
+    
+
+    
+
+    
 
     /* Typography */
     --font-primary: 'Inter', 'Inter Fallback', 'Inter Fallback Android', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-heading: 'Playfair Display', 'Playfair Display Fallback', 'Playfair Display Fallback Android', Georgia, serif;
 
     /* Spacing */
     --space-xs: 0.5rem;
@@ -93,7 +91,7 @@
     --space-3xl: 6rem;
 
     /* Transitions */
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
 }
 
 html {
@@ -104,9 +102,9 @@ html {
 body {
     font-family: var(--font-primary);
     font-weight: 400;
-    color: var(--text-dark);
+
     background-color: var(--bg-light);
-    line-height: 1.6;
+
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -152,7 +150,7 @@ p {
     color: var(--text-medium);
     font-size: 1.0625rem;
     font-weight: 400;
-    line-height: 1.7;
+
 }
 
 a {
@@ -175,15 +173,6 @@ a:hover {
     text-decoration: none;
     white-space: nowrap;
 }
-
-
-
-.btn-hero {
-    -webkit-text-fill-color: var(--bg-light);
-}
-
-
-
 
 /* Long button labels wrap instead of running off narrow phones. */
 @media (max-width: 480px) {
@@ -215,18 +204,6 @@ a:hover {
 
 .nav-logo {
     flex-shrink: 0;
-}
-
-
-.logo-img {
-    height: 65px;
-    width: auto;
-    display: block;
-    transition: var(--transition);
-}
-
-.nav-logo a:hover .logo-img {
-    opacity: 0.8;
 }
 
 .nav-menu {
@@ -292,7 +269,6 @@ a:hover {
         overscroll-behavior: contain;
     }
 
-
     .nav-link::after {
         display: none;
     }
@@ -314,7 +290,6 @@ a:hover {
     align-items: center;
 }
 
-
 .hero-title {
     margin-bottom: var(--space-lg);
 }
@@ -328,12 +303,6 @@ a:hover {
 .hero-stats {
     gap: var(--space-lg);
     margin-bottom: var(--space-xl);
-}
-
-.hero-stat {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
 }
 
 .hero-image {
@@ -392,7 +361,6 @@ a:hover {
         gap: var(--space-xl);
     }
 
-
     .hero-stats {
         flex-direction: row;
         flex-wrap: nowrap;
@@ -408,7 +376,6 @@ a:hover {
 /* ==========================================
    SECTION HEADERS
    ========================================== */
-
 
 .section-title {
     position: relative;
@@ -441,8 +408,6 @@ a:hover {
     display: grid;
     gap: var(--space-3xl);
 }
-
-
 
 .about-role {
     color: var(--text-medium);
@@ -490,12 +455,6 @@ a:hover {
     text-decoration-color: var(--primary);
 }
 
-.credentials {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-}
-
 .publication-feature {
     grid-column: 1 / -1;
     position: relative;
@@ -508,7 +467,6 @@ a:hover {
     z-index: 1;
 }
 
-
 .publication-content p {
     color: var(--text-medium);
 }
@@ -517,7 +475,6 @@ a:hover {
     color: var(--text-dark);
     font-style: normal;
 }
-
 
 .publication-cover img {
     display: block;
@@ -529,7 +486,6 @@ a:hover {
         gap: var(--space-xl);
     }
 }
-
 
 /* ==========================================
    SERVICES SECTION
@@ -561,10 +517,6 @@ a:hover {
     display: grid;
 }
 
-.service-fact + .service-fact {
-    border-left: 1px solid var(--border-light);
-}
-
 .service-fact dt {
     font-family: var(--font-primary);
 }
@@ -579,17 +531,6 @@ a:hover {
 
 .service-fact .service-fact-detail {
     font-size: 0.9375rem;
-}
-
-
-@media (max-width: 768px) {
-
-
-
-    .service-fact + .service-fact {
-        border-top: 1px solid var(--border-light);
-        border-left: 0;
-    }
 }
 
 .cta-section {
@@ -630,7 +571,6 @@ a:hover {
 }
 
 @media (max-width: 768px) {
-
     .cta-section h3 {
         font-size: 1.75rem;
     }
@@ -658,7 +598,6 @@ a:hover {
     transition: var(--transition);
 }
 
-
 .cap-content p {
     color: var(--text-medium);
     margin: 0;
@@ -671,14 +610,10 @@ a:hover {
     margin-top: var(--space-md);
 }
 
-
 .cap-profile-link:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 4px;
 }
-
-
-
 
 .featured-link {
     display: flex;
@@ -687,12 +622,10 @@ a:hover {
     text-decoration: none;
 }
 
-
 .featured-logo {
     object-fit: contain;
     flex-shrink: 0;
 }
-
 
 /* ==========================================
    CONTACT SECTION
@@ -724,8 +657,6 @@ a:hover {
     font-size: 0.9375rem;
 }
 
-
-
 .footer-links .footer-heading,
 .footer-contact .footer-heading {
     font-family: var(--font-primary);
@@ -741,18 +672,15 @@ a:hover {
     list-style: none;
 }
 
-
 .footer-links a,
 .footer-contact a {
     transition: var(--transition);
     font-size: 0.9375rem;
 }
 
-
 .footer-contact p {
     margin-bottom: var(--space-xs);
 }
-
 
 /* Padding gives a 44px tap area; the matching negative margin keeps the layout. */
 
@@ -764,8 +692,6 @@ a:hover {
     display: block;
     font-size: 0.9375rem;
 }
-
-
 
 @media (max-width: 968px) {
     .footer-content {
@@ -790,10 +716,6 @@ a:hover {
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-.fade-in {
-    animation: fadeIn 0.6s ease-out;
 }
 
 /* ==========================================
@@ -832,7 +754,6 @@ a:hover {
     align-items: center;
 }
 
-
 .step p {
     color: var(--text);
     margin: 0;
@@ -849,7 +770,6 @@ a:hover {
     min-width: 0;
 }
 
-
 .technical-info ul {
     list-style: none;
     padding: 0;
@@ -860,20 +780,18 @@ a:hover {
     position: relative;
     padding-left: 2rem;
     margin-bottom: var(--space-sm);
-    font-size: 1rem;
-    line-height: 1.6;
+
+    
     color: var(--text);
 }
 
 .technical-info li::before {
-    content: '✓';
     position: absolute;
-    left: 0;
+
     color: var(--accent);
     font-weight: 700;
-    font-size: 1.25rem;
-}
 
+}
 
 .office-gallery {
     min-width: 0;
@@ -908,9 +826,9 @@ a:hover {
     bottom: 0.75rem;
     padding: 0.35rem 0.65rem;
     border-radius: 999px;
-    background: rgba(30, 61, 82, 0.88);
+
     color: #fff;
-    font-size: 0.75rem;
+
     font-weight: 600;
     line-height: 1.2;
     pointer-events: none;
@@ -937,7 +855,6 @@ a:hover {
     object-fit: cover;
     transition: transform 0.35s ease;
 }
-
 
 @media (hover: hover) and (pointer: fine) {
     .office-gallery-open:hover img {
@@ -1088,13 +1005,11 @@ a:hover {
         grid-template-columns: 1fr;
     }
 
-
-
     .office-gallery-open::after {
         right: 0.5rem;
         bottom: 0.5rem;
         padding: 0.3rem 0.55rem;
-        font-size: 0.6875rem;
+
     }
 
 }
@@ -1188,8 +1103,6 @@ a:hover {
     margin-top: var(--space-2xl);
 }
 
-
-
 .target-group p {
     color: var(--text);
     margin: 0;
@@ -1219,7 +1132,6 @@ a:hover {
     margin: 0 auto;
 }
 
-
 .common-issues ul {
     list-style: none;
     padding: 0;
@@ -1240,7 +1152,6 @@ a:hover {
 }
 
 @media (max-width: 768px) {
-
     .common-issues ul {
         grid-template-columns: 1fr;
     }
@@ -1262,8 +1173,6 @@ a:hover {
 .faq-item {
     overflow: hidden;
 }
-
-
 
 .faq-heading {
     margin: 0;
@@ -1292,25 +1201,15 @@ a:hover {
     color: var(--primary);
 }
 
-.faq-question[aria-expanded="true"]::after {
-    background: linear-gradient(currentColor, currentColor) center / 0.75rem 2px no-repeat;
-}
-
 .faq-question:focus-visible {
     outline: 3px solid rgba(45, 90, 123, 0.35);
     outline-offset: -4px;
-}
-
-
-.faq-answer[hidden] {
-    display: none;
 }
 
 .faq-answer p {
     color: var(--text);
     margin: 0;
 }
-
 
 @media (max-width: 768px) {
     .faq-question {
@@ -1356,12 +1255,10 @@ html.nav-open { overflow: hidden; }
 
     /* Disable all fade-in animations on mobile */
     .fade-in {
-        animation: none;
         opacity: 1;
         transform: none;
     }
 }
-
 
 /* ==========================================
    PRIVACY & ERROR PAGE
@@ -1379,7 +1276,6 @@ html.nav-open { overflow: hidden; }
     text-decoration: underline;
     text-underline-offset: 3px;
 }
-
 
 .footer-legal a:focus-visible {
     outline: 3px solid #ffffff;
@@ -1419,7 +1315,6 @@ html.nav-open { overflow: hidden; }
 .legal-content {
     margin: 0 auto;
 }
-
 
 .legal-section h2 {
     margin: 0 0 var(--space-md);
@@ -1489,10 +1384,7 @@ html.nav-open { overflow: hidden; }
     margin-top: var(--space-xl);
 }
 
-
-
 @media (max-width: 520px) {
-
     .legal-page,
     .error-page {
         padding-top: 109px;   /* 62 px header + 47 (was 115 with the 68 px header) */
@@ -1516,15 +1408,15 @@ html.nav-open { overflow: hidden; }
 /* [P1] Design tokens ------------------------------------------------------ */
 :root {
     /* Colour: warm-tinted neutrals, one deeper accent for filled buttons */
-    --text-light: #66727F;                 /* was #7F8C9A, 3.2:1 on cream -> 4.5:1 */
-    --text: var(--text-medium);            /* was undefined, used by 6 rules */
-    --border-light: #E9E4DD;               /* warm hairline instead of grey #E8E8E8 */
-    --bg-sand: #F6F2EC;                    /* second warm surface for alternation */
+                     /* was #7F8C9A, 3.2:1 on cream -> 4.5:1 */
+                /* was undefined, used by 6 rules */
+                   /* warm hairline instead of grey #E8E8E8 */
+                        /* second warm surface for alternation */
 
     /* Spacing: 4/8 scale + fluid section & card rhythm */
     --section-y: clamp(3.5rem, 2.4rem + 4.4vw, 6rem);       /* 56 -> 96 */
     --section-head-gap: clamp(2.5rem, 1.9rem + 2.4vw, 4rem); /* 40 -> 64 */
-    --card-pad: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);       /* 24 -> 40 */
+           /* 24 -> 40 */
     --card-pad-sm: clamp(1.25rem, 1rem + 1vw, 1.75rem);      /* 20 -> 28 */
     --grid-gap: clamp(1rem, 0.7rem + 1.2vw, 2rem);           /* 16 -> 32 */
 
@@ -1532,18 +1424,18 @@ html.nav-open { overflow: hidden; }
     --fs-label: 0.8125rem;                                   /* 13 */
     --fs-small: 0.9375rem;                                   /* 15 */
     --fs-body: 1.0625rem;                                    /* 17 */
-    --fs-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);     /* 17 -> 20 */
+         /* 17 -> 20 */
     --fs-h4: 1.25rem;                                        /* 20 (Inter, card titles) */
-    --fs-h3: clamp(1.5rem, 1.35rem + 0.6vw, 1.875rem);       /* 24 -> 30 (serif) */
-    --fs-h2: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);           /* 32 -> 44 */
-    --fs-h1: clamp(2.5rem, 1.8rem + 2.9vw, 4rem);            /* 40 -> 64 */
+           /* 24 -> 30 (serif) */
+               /* 32 -> 44 */
+                /* 40 -> 64 */
     --lh-body: 1.65;
     --measure: 66ch;
 
     /* Shape */
     --r-sm: 10px;
     --r-md: 16px;
-    --r-lg: 24px;
+
     --r-pill: 999px;
 
     /* Shadows tinted with the brand blue (hsl 205), layered: contact + ambient */
@@ -1571,7 +1463,7 @@ h3,
     text-wrap: balance;
     letter-spacing: -0.01em;
 }
-h1, .hero-title { line-height: 1.08; letter-spacing: -0.02em; }
+h1, .hero-title { line-height: 1.08;  }
 h2, .section-title { line-height: 1.15; }
 h3 { line-height: 1.25; }
 .section-subtitle { font-size: var(--fs-lead); line-height: 1.6; max-width: 40rem; }

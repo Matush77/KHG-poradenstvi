@@ -4,28 +4,6 @@
 
 /* Blog Hero */
 
-.blog-hero .back-link {
-    color: var(--bg-light);
-    font-weight: 600;
-    font-size: 1.0625rem;
-    margin-top: -9px;
-    margin-bottom: calc(var(--space-lg) - 9px);
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    transition: var(--transition);
-    opacity: 0.95;
-    text-align: left;
-}
-
-.blog-hero .back-link:hover {
-    color: var(--bg-light);
-    opacity: 1;
-    transform: translateX(-5px);
-}
-
-
-
 /* Blog Section */
 
 /* Blog Grid */
@@ -34,8 +12,6 @@
 }
 
 /* Four current quizzes and eight articles form balanced rows on wide screens. */
-
-
 
 /* Blog Card */
 .blog-card {
@@ -46,21 +22,15 @@
     height: 100%;
 }
 
-
 .quiz-card-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
 }
 
-
-
-
-
 .quiz-overview-note p {
     margin: 0;
 }
-
 
 .blog-card-image {
     position: relative;
@@ -82,7 +52,6 @@
     transition: var(--transition);
 }
 
-
 /* Placeholder gradient images with icons */
 
 .blog-card-content {
@@ -90,7 +59,6 @@
     flex-direction: column;
     flex-grow: 1;
 }
-
 
 .blog-card-excerpt {
     flex-grow: 1;
@@ -101,21 +69,16 @@
     align-self: flex-start;
 }
 
-
 /* Blog CTA */
 
 .blog-cta h2 {
     font-family: var(--font-heading);
-    font-size: 2.5rem;
+
     color: var(--primary);
     margin-bottom: var(--space-md);
 }
 
-
 /* Animation for filtered items */
-.blog-card.hide {
-    display: none;
-}
 
 .blog-card.show {
     animation: fadeInUp 0.5s ease-out;
@@ -133,9 +96,6 @@
 }
 
 /* Active nav link style */
-.nav-link.active {
-    color: var(--accent);
-}
 
 .nav-link.active::after {
     width: 100%;

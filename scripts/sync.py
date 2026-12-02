@@ -13,6 +13,8 @@
    css/*.css files overridden by hand-kept inline copies). Inline on purpose: no extra request, nothing
    render-blocking. Every page gets base.css (the homepage home-first.css before it) (+ its base-* part) + core.css + its page part(s) + tail.css, see
    theme_for(); edit those files, never the block in a page. A page may not link a stylesheet (check fails).
+   Each page gets only the rules that can match it (shake(): comments and rules needing a class or id the page
+   and its JS never mention are left out), so a rule may sit in a shared part even if one page uses it.
 5. LCP preload: a page with an <img fetchpriority="high"> (not inside <picture>) gets a matching
    <link rel="preload" as="image" data-sync="lcp"> just before its CSS, so the browser starts that image before it
    has read the inline CSS. The homepage keeps its hand-written preload (its portrait is a <picture>).
@@ -100,6 +102,73 @@ def theme_for(name):
     return "\n".join(theme_part(p) for p in [*first, "base", *base, "core", *own, "tail"])
 
 
+def block_end(css, i):
+    """Index of the '}' closing the block whose '{' is at i (quotes skipped)."""
+    depth, quote = 0, None
+    while i < len(css):
+        c = css[i]
+        if quote:
+            if c == "\\":
+                i += 1
+            elif c == quote:
+                quote = None
+        elif c in "\"'":
+            quote = c
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    raise SystemExit("unbalanced braces in partials/theme/")
+
+
+def needs(selector):
+    """The classes and ids an element must have for this selector to match (contents of :not(), :is() etc.
+    and attribute selectors ignored, so the answer errs towards keeping a rule)."""
+    s = selector
+    while True:
+        n = re.sub(r":[\w-]+\((?:[^()]|\([^()]*\))*\)", "", s)
+        if n == s:
+            break
+        s = n
+    s = re.sub(r"\[[^\]]*\]", "", s)
+    return re.findall(r"[.#](-?[A-Za-z_][\w-]*)", s)
+
+
+def shake(css, words, prefixes):
+    """The page's CSS without comments and without rules no element of the page can match: a rule stays when one
+    of its selectors needs only classes/ids that occur as words in the page or its JS (or start with a class
+    prefix the JS builds, like 'in-' + slide). The order of what stays is untouched."""
+    css = re.sub(r"/\*[\s\S]*?\*/", "", css)
+    has = lambda w: w in words or w.startswith(prefixes)
+    out, i = [], 0
+    while True:
+        j = css.find("{", i)
+        if j < 0:
+            break
+        head = css[i:j].strip()
+        e = block_end(css, j)
+        if head.startswith(("@media", "@supports")):
+            inner = shake(css[j + 1:e], words, prefixes)
+            if inner.strip():
+                out.append(f"{head} {{\n{inner}\n}}")
+        elif head.startswith("@") or any(all(has(w) for w in needs(s)) for s in re.split(r",(?![^()]*\))", head)):
+            out.append(f"{head} {css[j:e + 1].strip()}" if not head.startswith("@") else css[i:e + 1].strip())
+        i = e + 1
+    return "\n".join(out)
+
+
+def page_words(page, content):
+    """Every word of the page outside its CSS block, plus the local JS files it loads."""
+    text = THEME_RE.sub("", content)
+    for js in re.findall(r'<script\b[^>]*\bsrc="/?([\w/.-]+\.js)', text):
+        text += read(page.parent / js)
+    prefixes = tuple(re.findall(r"""['"]([a-z][\w-]*-)['"]\s*\+""", text))
+    return set(re.findall(r"[\w-]+", text)), prefixes
+
+
 def lcp_preload(content):
     """Drop the generated preload, then add it again from the page's high-priority image (if any)."""
     content = LCP_LINK_RE.sub("", content)
@@ -178,6 +247,7 @@ for page in pages:
             raise SystemExit(f"{page.name}: expected {0 if theme is None else 1} theme block, found {found} "
                              "(a new page needs an entry in theme_for())")
         if theme is not None:
+            theme = "\n" + shake(theme, *page_words(page, new)) + "\n"
             new = THEME_RE.sub(lambda m: m[1] + theme + m[3], new)
             if page.name != "index.html":
                 new = lcp_preload(new)
