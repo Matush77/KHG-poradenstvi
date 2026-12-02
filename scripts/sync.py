@@ -1,4 +1,4 @@
-"""Keeps the copied parts of the static pages in step. Replaces sync-header.ps1 and sync-footer.ps1 (23 Nov).
+"""Keeps the copied parts of the static pages in step.
 
   python3 scripts/sync.py           write: header, footer and version stamps into every page
   python3 scripts/sync.py --check   only report what is out of step (exit 1); check-indexing.py runs this

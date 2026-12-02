@@ -12,7 +12,7 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 - **Blog** with 10 long-form articles
 - **Four self-assessment quizzes** (overthinking, procrastination, healthy boundaries, toxic relationships). Scoring runs entirely in the browser, so answers never leave the visitor's device. In the toxic-relationship quiz, high-risk results also show emergency and crisis-line contacts.
 - **Own booking** (`rezervace.html` + `booking/`, PHP and SQLite): Stripe payment, Google Calendar events and Meet links, e-mails, cancelling and moving by link, and an hours page for the owner. Every "Objednat se" button links to it.
-- **Privacy page.** The site uses no analytics or tracking and shows no cookie notice; `js/privacy-consent.js` only removes leftovers of older versions and expires saved quiz progress after a day.
+- **Privacy page.** The site uses no analytics or tracking and shows no cookie notice; `js/privacy-consent.js` only expires saved quiz progress after a day.
 
 ## Technical highlights
 

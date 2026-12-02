@@ -181,7 +181,7 @@ cite { font-weight: 600; }
   .btn-primary:hover, .btn-hero:hover, .btn-large:hover, .header .btn:hover { background: var(--accent-light); transform: none; box-shadow: none; }
 }
 
-.fade-in, .hero-content, .hero-image, .hero-title { animation: none; }
+.hero-content, .hero-image, .hero-title { animation: none; }
 .featured-link:hover, .credential-card:hover, .service-main:hover, .step:hover { transform: none; box-shadow: none; }
 
 :root { --peach: #F6E6DC; --peach-line: #E8D3C5;  }

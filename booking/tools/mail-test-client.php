@@ -1,5 +1,5 @@
 <?php
-/* Lab: sends every e-mail the client gets (the six in email-preview.html) through the real SMTP to LAB_MAIL_TO
+/* Lab: sends every e-mail the client gets (the six client e-mails in src/mail.php) through the real SMTP to LAB_MAIL_TO
    addresses, subjects marked [TEST]. Sample booking: online (or osobne with --osobne), in 10 days at 14:00.
    php booking/tools/mail-test-client.php address [address ...] [--osobne] [--only=potvrzeni,zruseni,pozde] */
 declare(strict_types=1);

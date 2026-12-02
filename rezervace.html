@@ -266,12 +266,6 @@ a:hover {
         transform: translateX(0);
     }
 }
-.featured-link {
-    display: flex;
-    align-items: center;
-    transition: var(--transition);
-    text-decoration: none;
-}
 .contact {
     padding: var(--space-3xl) 0;
 }
@@ -323,16 +317,6 @@ a:hover {
     }
 .footer-brand {
         max-width: 100%;
-    }
-}
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
     }
 }
 .step {
@@ -438,20 +422,6 @@ a:hover {
         right: 0.5rem;
     }
 }
-.target-group p {
-    color: var(--text);
-    margin: 0;
-}
-@media (min-width: 1100px) {
-.target-group {
-        height: 100%;
-    }
-}
-@media (min-width: 769px) and (max-width: 1099px) {
-.target-group {
-        height: 100%;
-    }
-}
 .faq-list {
     margin: 0 auto;
     margin-top: var(--space-2xl);
@@ -494,12 +464,6 @@ a:hover {
     }
 }
 html.nav-open { overflow: hidden; }
-@media (max-width: 768px) {
-.fade-in {
-        opacity: 1;
-        transform: none;
-    }
-}
 .footer-legal {
     display: flex;
     flex-wrap: wrap;
@@ -667,29 +631,11 @@ strong, b { font-weight: 600; }
 .header::after { transition: none; }
 }
 .footer { background: var(--navy); }
-.credential-card, .benefit-item, .target-group, .common-issues, .technical-info, .service-main, .cap-membership,
-.featured-link, .contact-compact, .contact-info-compact, .office-gallery-image, .service-fact {
-  box-shadow: none;
-}
-.credential-card, .common-issues, .technical-info, .service-main, .cap-membership, .featured-link {
-  background: #fff; border: 1px solid var(--line); border-radius: var(--r);
-}
-.benefit-item, .target-group {
-  background: transparent; border: 0; border-radius: 0; text-align: left;
-}
-.benefit-item::before, .target-group::before { display: none; }
-@media (min-width: 769px) {
-.benefit-item, .target-group { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 32px; align-items: baseline; }
-.benefit-item h3, .target-group h3 { margin: 0; }
-.benefit-item p, .target-group p { margin: 0; max-width: 60ch; }
-}
 .step { background: transparent; box-shadow: none; border: 0; text-align: left; padding: 0; }
 .faq-item { background: transparent; background-image: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; }
 .faq-question { padding-left: 0; padding-right: 0; background: none; }
 .faq-answer, .faq-answer-content, .faq-answer > div { padding-left: 0; padding-right: 0; }
 .office-gallery figcaption { font-size: .9375rem; color: var(--mute); margin-top: 12px; }
-.featured-link span { font-size: 1.0625rem; font-weight: 500; color: var(--navy); }
-.featured-link::after { content: '↗'; margin-left: auto; color: var(--mute); font-size: 1rem; }
 .faq-question { font-size: 1.0625rem; }
 .service-fact dd, dd { font-weight: 600; }
 .technical-info h3, .common-issues h3, h3 { font-weight: 600; }
@@ -704,7 +650,6 @@ cite { font-weight: 600; }
 }
 .service-main, .faq-list, .common-issues, .contact-compact { max-width: none; margin-left: 0; margin-right: 0; }
 .service-description, .faq-answer p, .technical-info li, .technical-info p, .cap-content p, .lead-text { max-width: 66ch; }
-.benefit-item, .target-group { padding: 24px 0; }
 .nav-link { font-size: .9375rem; }
 .cap-profile-link, .skip-to-main { font-size: 1.0625rem; }
 .footer strong { font-size: .9375rem; }
@@ -719,7 +664,6 @@ cite { font-weight: 600; }
 @media (hover: hover) {
 .btn-primary:hover, .btn-hero:hover, .btn-large:hover, .header .btn:hover { background: var(--accent-light); transform: none; box-shadow: none; }
 }
-.fade-in, .hero-content, .hero-image, .hero-title { animation: none; }
 .featured-link:hover, .credential-card:hover, .service-main:hover, .step:hover { transform: none; box-shadow: none; }
 :root { --peach: #F6E6DC; --peach-line: #E8D3C5;  }
 @media (max-width: 968px) {
@@ -831,6 +775,8 @@ main p, main li { max-width: 38rem; }
 @media (prefers-reduced-motion: reduce) {
 html { scroll-behavior: auto; }
 }
+.header .skip-to-main { position: fixed; top: 0; left: 0; z-index: 11000; padding: 8px; background: var(--primary); color: #fff; text-decoration: none; transform: translateY(-100%); }
+.header .skip-to-main:focus { transform: none; }
 </style>
 
     <style id="brand">
@@ -1019,6 +965,7 @@ html { scroll-behavior: auto; }
 <body>
     <header class="header">
         <!-- Generated from partials/header.html by scripts/sync.py. -->
+        <a class="skip-to-main" href="#main">Přejít k hlavnímu obsahu</a>
         <nav class="nav container" aria-label="Hlavní navigace">
             <div class="nav-logo">
                 <a href="/" aria-label="KHG Poradenství – úvodní stránka">
@@ -1116,8 +1063,8 @@ html { scroll-behavior: auto; }
         </div>
     </footer>
 
-    <script src="js/privacy-consent.js?v=f33eced6"></script>
-    <script src="js/script.js?v=484cd372"></script>
+    <script src="js/privacy-consent.js?v=f1854911"></script>
+    <script src="js/script.js?v=4dd51259"></script>
     <script>
     /* The booking: free times from /api/slots (booking/), the client's details, then Stripe's own payment page.
        Stripe comes back with ?paid=cs_... and the page shows the confirmation. Nothing is loaded from Stripe here. */

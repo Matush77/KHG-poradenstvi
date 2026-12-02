@@ -15,6 +15,8 @@
   fetch('/cenik.html').then(function (r) { return r.text(); }).then(function (html) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     var header = doc.querySelector('header.header');
+    var skip = header.querySelector('.skip-to-main');   // its #main target is not on these pages
+    if (skip) skip.remove();
     // all of the site's CSS is inline in the page's head (scripts/sync.py)
     var inline = Array.prototype.map.call(doc.querySelectorAll('head style'), function (s) { return s.textContent; }).join('\n');
     var style = document.createElement('style');

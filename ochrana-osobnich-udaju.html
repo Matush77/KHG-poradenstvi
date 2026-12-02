@@ -263,12 +263,6 @@ a:hover {
         transform: translateX(0);
     }
 }
-.featured-link {
-    display: flex;
-    align-items: center;
-    transition: var(--transition);
-    text-decoration: none;
-}
 .footer {
     color: var(--bg-light);
 }
@@ -318,23 +312,6 @@ a:hover {
 .footer-brand {
         max-width: 100%;
     }
-}
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-.step {
-    position: relative;
-}
-.step p {
-    color: var(--text);
-    margin: 0;
 }
 .office-gallery {
     min-width: 0;
@@ -432,20 +409,6 @@ a:hover {
         right: 0.5rem;
     }
 }
-.target-group p {
-    color: var(--text);
-    margin: 0;
-}
-@media (min-width: 1100px) {
-.target-group {
-        height: 100%;
-    }
-}
-@media (min-width: 769px) and (max-width: 1099px) {
-.target-group {
-        height: 100%;
-    }
-}
 .faq-list {
     margin: 0 auto;
     margin-top: var(--space-2xl);
@@ -488,12 +451,6 @@ a:hover {
     }
 }
 html.nav-open { overflow: hidden; }
-@media (max-width: 768px) {
-.fade-in {
-        opacity: 1;
-        transform: none;
-    }
-}
 .footer-legal {
     display: flex;
     flex-wrap: wrap;
@@ -643,13 +600,6 @@ h3,
 h1, .hero-title { line-height: 1.08;  }
 h2, .section-title { line-height: 1.15; }
 h3 { line-height: 1.25; }
-.step h3,
-.target-group h3,
-.technical-info h3,
-.common-issues h3 {
-    line-height: 1.3;
-    margin-bottom: 0.625rem;
-}
 .about-description p,
 .publication-content p,
 .cap-content p,
@@ -711,7 +661,6 @@ h1, h2, h3, h4, .hero-title, .section-title, .about-name, .cta-heading, .cap-con
 .publication-content h3, .service-main h3 {
   font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.02em; color: var(--navy);
 }
-.benefit-item h3, .target-group h3, .step h3, .credential-card h3:not(.credential-label) { color: var(--navy); }
 strong, b { font-weight: 600; }
 .faq-question { font-weight: 600; color: var(--navy); }
 .benefit-item p, .target-group p, .step p, .common-issues li, .service-features-main li, .technical-info li,
@@ -728,29 +677,10 @@ strong, b { font-weight: 600; }
 .header::after { transition: none; }
 }
 .footer { background: var(--navy); }
-.credential-card, .benefit-item, .target-group, .common-issues, .technical-info, .service-main, .cap-membership,
-.featured-link, .contact-compact, .contact-info-compact, .office-gallery-image, .service-fact {
-  box-shadow: none;
-}
-.credential-card, .common-issues, .technical-info, .service-main, .cap-membership, .featured-link {
-  background: #fff; border: 1px solid var(--line); border-radius: var(--r);
-}
-.benefit-item, .target-group {
-  background: transparent; border: 0; border-radius: 0; text-align: left;
-}
-.benefit-item::before, .target-group::before { display: none; }
-@media (min-width: 769px) {
-.benefit-item, .target-group { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 32px; align-items: baseline; }
-.benefit-item h3, .target-group h3 { margin: 0; }
-.benefit-item p, .target-group p { margin: 0; max-width: 60ch; }
-}
-.step { background: transparent; box-shadow: none; border: 0; text-align: left; padding: 0; }
 .faq-item { background: transparent; background-image: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; }
 .faq-question { padding-left: 0; padding-right: 0; background: none; }
 .faq-answer, .faq-answer-content, .faq-answer > div { padding-left: 0; padding-right: 0; }
 .office-gallery figcaption { font-size: .9375rem; color: var(--mute); margin-top: 12px; }
-.featured-link span { font-size: 1.0625rem; font-weight: 500; color: var(--navy); }
-.featured-link::after { content: '↗'; margin-left: auto; color: var(--mute); font-size: 1rem; }
 .faq-question { font-size: 1.0625rem; }
 .service-fact dd, dd { font-weight: 600; }
 .technical-info h3, .common-issues h3, h3 { font-weight: 600; }
@@ -765,11 +695,9 @@ cite { font-weight: 600; }
 }
 .service-main, .faq-list, .common-issues, .contact-compact { max-width: none; margin-left: 0; margin-right: 0; }
 .service-description, .faq-answer p, .technical-info li, .technical-info p, .cap-content p, .lead-text { max-width: 66ch; }
-.benefit-item, .target-group { padding: 24px 0; }
 .nav-link { font-size: .9375rem; }
 .cap-profile-link, .skip-to-main { font-size: 1.0625rem; }
 .footer strong { font-size: .9375rem; }
-.benefit-item h3, .target-group h3, .step h3, .featured-subtitle, .service-fact dd:not(.service-fact-detail) { font-size: var(--fs-lead); }
 .btn-primary, .btn-hero, .btn-large, .header .btn {
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--accent); color: var(--navy) !important; -webkit-text-fill-color: var(--navy);
@@ -780,8 +708,6 @@ cite { font-weight: 600; }
 @media (hover: hover) {
 .btn-primary:hover, .btn-hero:hover, .btn-large:hover, .header .btn:hover { background: var(--accent-light); transform: none; box-shadow: none; }
 }
-.fade-in, .hero-content, .hero-image, .hero-title { animation: none; }
-.featured-link:hover, .credential-card:hover, .service-main:hover, .step:hover { transform: none; box-shadow: none; }
 :root { --peach: #F6E6DC; --peach-line: #E8D3C5;  }
 @media (max-width: 968px) {
 .nav-menu { top: 62px; left: 0 !important; height: calc(100dvh - 62px); max-height: none; background: var(--paper); box-shadow: none; border-top: 0;
@@ -861,9 +787,6 @@ main :is(p, li, dd) :is(strong, b) { color: var(--navy); font-weight: 600 !impor
 .nav-menu li { border-bottom: 0 !important; }
 }
 .faq-item + .faq-item { margin-top: 4px; }
-.step { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .35em; align-items: baseline; }
-.step h3 { grid-column: 2; margin: 0 0 8px; }
-.step > :not(.step-number):not(h3) { grid-column: 1 / -1; }
 :root { --page-top: 134px; --doc-w: 43rem; 
         --fs-doc-title: clamp(2rem, 1.55rem + 1.9vw, 2.75rem);  }
 @media (max-width: 768px) {
@@ -898,6 +821,8 @@ main p, main li { max-width: 38rem; }
 @media (prefers-reduced-motion: reduce) {
 html { scroll-behavior: auto; }
 }
+.header .skip-to-main { position: fixed; top: 0; left: 0; z-index: 11000; padding: 8px; background: var(--primary); color: #fff; text-decoration: none; transform: translateY(-100%); }
+.header .skip-to-main:focus { transform: none; }
 </style>
 
     <style id="brand">
@@ -916,6 +841,7 @@ html { scroll-behavior: auto; }
 <body>
     <header class="header">
         <!-- Generated from partials/header.html by scripts/sync.py. -->
+        <a class="skip-to-main" href="#main">Přejít k hlavnímu obsahu</a>
         <nav class="nav container" aria-label="Hlavní navigace">
             <div class="nav-logo">
                 <a href="/" aria-label="KHG Poradenství – úvodní stránka">
@@ -1114,7 +1040,7 @@ html { scroll-behavior: auto; }
     </footer>
 
 
-    <script src="js/privacy-consent.js?v=f33eced6"></script>
-    <script src="js/script.js?v=484cd372"></script>
+    <script src="js/privacy-consent.js?v=f1854911"></script>
+    <script src="js/script.js?v=4dd51259"></script>
 </body>
 </html>

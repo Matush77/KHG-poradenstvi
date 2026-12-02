@@ -704,21 +704,6 @@ a:hover {
 }
 
 /* ==========================================
-   ANIMATIONS
-   ========================================== */
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* ==========================================
    WHY ONLINE THERAPY SECTION
    ========================================== */
 
@@ -1253,11 +1238,6 @@ html.nav-open { overflow: hidden; }
         animation: none;
     }
 
-    /* Disable all fade-in animations on mobile */
-    .fade-in {
-        opacity: 1;
-        transform: none;
-    }
 }
 
 /* ==========================================
@@ -1582,8 +1562,7 @@ button,
 label,
 summary { -webkit-tap-highlight-color: transparent; }
 /* ==================================================================
-   [P20] Anchor jumps land below the fixed header (89 px), matching the
-   100 px offset the in-page smooth scroll in js/script.js uses.
+   [P20] Anchor jumps (e.g. /#kontakt) land below the fixed header (62 px + 32).
    ================================================================== */
 main section[id], main [id].section { scroll-margin-top: 94px; }
 /* Respect reduced motion */

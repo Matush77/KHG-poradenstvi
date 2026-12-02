@@ -101,4 +101,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-
+/* Skip link: first stop for the Tab key, hidden above the screen until focused */
+.header .skip-to-main { position: fixed; top: 0; left: 0; z-index: 11000; padding: 8px; background: var(--primary); color: #fff; text-decoration: none; transform: translateY(-100%); }
+.header .skip-to-main:focus { transform: none; }
