@@ -1,0 +1,64 @@
+# Visual proof, started by hand only (Actions -> Visual proof -> Run workflow): before a big refactor of shared
+# CSS or JS goes to the test site. Screenshots every page and state at the chosen commit and at the branch tip.
+# A difference is reported, not a failure; see docs/VISUAL-PROOF.md.
+name: Visual proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      before:
+        description: Commit to compare with (default the one before the tip)
+        default: HEAD~1
+        required: true
+      all_widths:
+        description: All 20 widths (otherwise 10)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    name: Screenshots before vs after
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: sqlite3, pdo_sqlite, curl, mbstring, openssl
+          coverage: none
+
+      - name: Install Playwright and its Chromium
+        run: |
+          pip install playwright==1.65.2 pillow==13.0.0
+          python -m playwright install --with-deps chromium
+
+      # A difference is reported, not a failure (a design change is meant to differ); the job fails only if a
+      # page does not load or throws a JavaScript error. The report is on the run's summary page.
+      - name: Screenshots before vs after
+        env:
+          WORKERS: '4'
+          BEFORE: ${{ inputs.before }}
+          ALL: ${{ inputs.all_widths && '--all-widths' || '' }}
+        run: python scripts/visual/proof.py --before "$BEFORE" $ALL
+
+      - name: Keep the diff pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diff
+          path: |
+            scripts/visual/shots/diff/
+            scripts/visual/shots/report.md
+          if-no-files-found: ignore
+          retention-days: 14

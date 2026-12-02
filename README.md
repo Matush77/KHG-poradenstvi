@@ -49,7 +49,7 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 ├── partials/                                         shared header, footer, theme/ (all CSS)
 ├── booking/                                          booking back end (PHP); tests in booking/tests/run.php
 ├── scripts/                                          sync.py, check-indexing.py, deploy-test.sh, visual/ (screenshot proof)
-├── .github/workflows/ci.yml                          CI: checks, booking tests, visual proof (docs/VISUAL-PROOF.md)
+├── .github/workflows/ci.yml                          CI: checks + booking tests; visual.yml: manual visual proof (docs/VISUAL-PROOF.md)
 └── docs/                                             developer notes
 ```
 

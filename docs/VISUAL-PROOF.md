@@ -1,21 +1,19 @@
 # CI and the visual proof
 
-## What runs on GitHub (`.github/workflows/ci.yml`)
+## What runs on GitHub
 
-On every push to `main` (and on pull requests), GitHub Actions runs two jobs. They never deploy: going live
-stays the manual Deploy button in the hosting panel.
+Neither workflow deploys: going live stays the manual Deploy button in the hosting panel.
 
-| Job | What it checks | Fails when |
-|---|---|---|
-| Site checks and booking tests | `scripts/check-indexing.py` (header, footer, CSS and stamps in step; every page indexable), `php booking/tests/run.php` (420 offline checks, dummy keys) | any check fails |
-| Visual proof | screenshots of every page, before (the previous commit) vs after (the pushed commit); skipped when the push only touches docs, `.md` files, booking tests, `sitemap.xml`, `robots.txt`, `llms.txt` or `check-indexing.py` | a page does not load or throws a JavaScript error |
+| Workflow | When | What it checks | Fails when |
+|---|---|---|---|
+| CI (`ci.yml`) | every push to `main` and pull request, ~1 min | `scripts/check-indexing.py` (header, footer, CSS and stamps in step; every page indexable), `php booking/tests/run.php` (offline, dummy keys) | any check fails |
+| Visual proof (`visual.yml`) | by hand only: Actions → Visual proof → Run workflow | screenshots of every page and state, at a chosen commit (default the one before the tip) vs the branch tip; 20 widths by default (15–20 min), 10 if unticked | a page does not load or throws a JavaScript error |
 
-A visual difference does **not** fail the run: a design change is meant to differ. The run's summary page
-lists what differs; the "visual-diff" artifact holds the pictures (changed pixels in red). For a change that
-should look the same (cleanup, refactor), the list must be empty.
-
-Results: GitHub → the repository → Actions. The visual job takes about 8–10 minutes at 10 widths. Started by
-hand (Actions → CI → Run workflow) it always runs, at all 20 widths (about 15–20 minutes).
+Run the visual proof for a change that should look the same but touches shared CSS or JS (cleanup, refactor),
+after pushing and before updating the test site. Set "before" to the last commit before the refactor when it
+spans several commits. A visual difference does **not** fail the run; the summary page lists what differs and
+the "visual-diff" artifact holds the pictures (changed pixels in red). For a refactor the list must be empty.
+Ordinary visible changes don't need it: the owner's check on the test site covers them.
 
 ## The visual proof (`scripts/visual/`)
 
@@ -38,8 +36,8 @@ compared. On your own machine `--real-booking` reads the real free times (read-o
 
 ## Running it locally
 
-Normally not needed: CI runs it on every push. Run it before pushing only for a big refactor of shared CSS or
-JS (with `--all-widths`), where you want the answer before the commit exists.
+The same proof can run on your own machine before committing (with `--all-widths` for a shared CSS refactor),
+when you want the answer before the commit exists.
 
 Needs Python with `playwright` and `pillow` plus Playwright's Chromium (about 700 MB in
 `~/.cache/ms-playwright`). On the owner's machine that is the virtual environment `ui-lab/cascade/.venv`
