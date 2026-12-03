@@ -1,31 +1,18 @@
-/* Puts the real site header (taken from /cenik.html) on the client's cancel page.
-   The header and the site's stylesheets live in a shadow root, so the site CSS and the preview CSS cannot touch each other.
-   Space for the fixed header is reserved by .site-header-host before anything loads (no layout shift). */
+/* The site header's menu on the client's cancel page (zruseni.html). scripts/sync.py writes the header
+   (partials/header.html) and the site CSS it needs into the page as a declarative shadow root, so the site CSS and the
+   page's own CSS cannot touch each other. Space for the fixed header is reserved by .site-header-host (no layout shift). */
 (function () {
-  var host = document.createElement('div');
-  host.className = 'site-header-host';
-  document.body.insertBefore(host, document.body.firstChild);
-  var root = host.attachShadow({ mode: 'open' });
-
-  function scope(css) {
-    // :root, html and body rules of the site apply to the shadow host instead
-    return css.replace(/:root\b/g, ':host').replace(/(^|[\s,{}>])(html|body)(?=[\s,{.:\[>])/g, '$1:host');
+  var host = document.querySelector('.site-header-host');
+  if (!host) return;
+  var root = host.shadowRoot;
+  if (!root) {   // a browser without declarative shadow DOM (older than Safari 16.4, Chrome 111, Firefox 123)
+    var t = host.querySelector('template');
+    if (!t) return;
+    root = host.attachShadow({ mode: 'open' });
+    root.appendChild(t.content);
+    t.remove();
   }
-
-  fetch('/cenik.html').then(function (r) { return r.text(); }).then(function (html) {
-    var doc = new DOMParser().parseFromString(html, 'text/html');
-    var header = doc.querySelector('header.header');
-    var skip = header.querySelector('.skip-to-main');   // its #main target is not on these pages
-    if (skip) skip.remove();
-    // all of the site's CSS is inline in the page's head (scripts/sync.py)
-    var inline = Array.prototype.map.call(doc.querySelectorAll('head style'), function (s) { return s.textContent; }).join('\n');
-    var style = document.createElement('style');
-    style.textContent = scope(inline) +
-      '\n:host { display: block; padding: 0 !important; margin: 0 !important; min-height: 0 !important; background: none !important; }';
-    root.appendChild(style);
-    root.appendChild(document.importNode(header, true));
-    wireMenu();
-  }).catch(function () { host.remove(); document.body.classList.add('no-site-header'); });
+  wireMenu();
 
   // same behaviour as the site's js/script.js
   function wireMenu() {

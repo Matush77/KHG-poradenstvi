@@ -16,16 +16,20 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 
 ## Technical highlights
 
-**Shared parts without a build step.** A static site has no templating, so the shared parts live in `partials/` and `python3 scripts/sync.py` copies them into every page. Never edit them inside a page; edit the partial and run the script. It:
+**Shared parts, generated and committed.** The hosting serves the repository as it is (no build on the server), so the shared parts live in `partials/` and `python3 scripts/sync.py` writes them into every page; the result is committed. Never edit them inside a page; edit the partial and run the script. It:
 
-1. puts `partials/header.html` into every top-level page and marks the active menu item (Ceník, Blog, Kvízy);
-2. puts `partials/footer.html` into every top-level page;
-3. builds each page's CSS, the one inline `<style id="proposal">`, from `partials/theme/`: `base.css` (+ the page's `base-*` part) + `core.css` + the page's own part(s) + `tail.css`. `theme_for()` in the script says which parts a page gets; a new page needs a line there. Comments and rules whose classes or ids the page (and its JS) never uses are left out, so each page carries only CSS that can apply to it. The pages in `rezervace/` carry their own CSS;
-4. stamps every local `.js` link with `?v=<hash of the file>`, so JS can be cached for a year and a changed file still gets a new address. Never edit `?v=` by hand. Fonts are cached for a year too: a changed font gets a new file name.
+1. puts `partials/head.html` (favicons, font preloads) into every top-level page's `<head>`;
+2. puts `partials/header.html` into every top-level page and marks the active menu item (Ceník, Blog, Kvízy);
+3. puts `partials/footer.html` into every top-level page;
+4. builds each page's CSS, the one inline `<style id="proposal">`, from `partials/theme/`: `base.css` (+ the page's `base-*` part) + `core.css` + the page's own part(s) + `tail.css` + `brand.css`. `theme_for()` in the script says which parts a page gets; a new page needs a line there. Comments and rules whose classes or ids the page (and its JS) never uses are left out, so each page carries only CSS that can apply to it. The pages in `rezervace/` carry their own CSS; the client's cancel page gets the site header with only the CSS it needs, isolated in a shadow root;
+5. stamps every local `.js` link with `?v=<hash of the file>`, so JS can be cached for a year and a changed file still gets a new address. Never edit `?v=` by hand. Fonts are cached for a year too: a changed font gets a new file name;
+6. writes `sitemap.xml` from the pages that have a canonical link and no `noindex`.
 
-`python3 scripts/sync.py --check` only reports pages that are out of step; `scripts/check-indexing.py` runs it. The quizzes share `js/quiz-engine.js`; each quiz page defines its questions and results in an inline script.
+`python3 scripts/sync.py --price 1200` changes the session price in `booking/src/config.php` (what Stripe charges) and on every page. Bookings already paid keep their own amount in e-mails and on the cancel and owner pages.
 
-**SEO and structured data.** Every content page has its own meta description, canonical URL and Open Graph tags. The homepage has JSON-LD markup (`LocalBusiness`, `Person`, `Service`, `OfferCatalog`, `FAQPage`), and the site has a hand-maintained `sitemap.xml` and `robots.txt`.
+`python3 scripts/sync.py --check` only reports pages that are out of step; `scripts/check-indexing.py` runs it, and also checks every `<img>` (width/height, priority, file there), each public page's description and Open Graph tags, that every Kč amount on the pages is the price in `config.php` or an extra-session price, and that the address is the same everywhere (`scripts/site_facts.py`). The quizzes share `js/quiz-engine.js`; each quiz page defines its questions and results in an inline script.
+
+**SEO and structured data.** Every content page has its own meta description, canonical URL and Open Graph tags. The homepage has JSON-LD markup (`LocalBusiness`, `Person`, `Service`, `OfferCatalog`, `FAQPage`), and the site has a generated `sitemap.xml` and a hand-written `robots.txt`.
 
 **Performance.**
 - Fonts (Inter and Fraunces) are self-hosted as subset WOFF2 files (`fonts/Inter/Inter-LatinExt-var.woff2`, `fonts/Fraunces/Fraunces-500-Soft-cs.woff2`), each with its licence (`OFL.txt`).
@@ -48,7 +52,7 @@ The site is in Czech and built with plain HTML, CSS and JavaScript: no framework
 ├── js/  fonts/  images/                              assets (deployed; all CSS is inline, from partials/theme/)
 ├── partials/                                         shared header, footer, theme/ (all CSS)
 ├── booking/                                          booking back end (PHP); tests in booking/tests/run.php
-├── scripts/                                          sync.py, check-indexing.py, deploy-test.sh, visual/ (screenshot proof)
+├── scripts/                                          sync.py, site_facts.py, check-indexing.py, deploy-test.sh, visual/ (screenshot proof)
 ├── .github/workflows/ci.yml                          CI: checks + booking tests; visual.yml: manual visual proof (docs/VISUAL-PROOF.md)
 └── docs/                                             developer notes
 ```
@@ -68,7 +72,7 @@ phpstan analyse                                         # booking static analysi
 
 ## What I'd do differently
 
-The sync scripts work well at about 20 pages, but they reimplement what a static site generator such as Eleventy or Astro does out of the box. If the blog keeps growing, I'd move to one so that articles can be written in Markdown and the sitemap is generated automatically.
+The sync script works well at about 20 pages, but it does part of what a static site generator such as Eleventy does. If the blog grows a lot, I'd move to one so articles can be written in Markdown; the hosting deploys a Git branch as it is, so the build would run in GitHub Actions and push its output to a branch the hosting deploys.
 
 ## License and content
 

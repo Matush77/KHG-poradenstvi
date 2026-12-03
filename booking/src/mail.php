@@ -166,10 +166,15 @@ function cz_day_short(DateTimeImmutable $d): string
     return ucfirst_utf8(CZ_DAYS[(int)$d->format('w')]) . ' ' . $d->format('j') . '. ' . CZ_MONTHS[(int)$d->format('n') - 1];
 }
 
-/* '1 100 Kč' from the config, with no-break spaces so the amount never splits across lines */
-function price_kc(): string { return number_format(cfg()['price'] / 100, 0, ',', "\u{00A0}") . "\u{00A0}Kč"; }
+/* The price as '1 100 Kč', with no-break spaces so it never splits across lines: what this booking paid, so a price
+   change never alters what older bookings are told; without a booking (or an amount), the price in the config */
+function price_kc(?array $b = null): string
+{
+    $amount = (int)($b['amount'] ?? 0) ?: cfg()['price'];
+    return number_format($amount / 100, 0, ',', "\u{00A0}") . "\u{00A0}Kč";
+}
 
-function session_meta(array $b): string { return ($b['forma'] !== 'osobne' ? 'Online' : 'Osobně') . ' · 50 minut · ' . price_kc(); }
+function session_meta(array $b): string { return ($b['forma'] !== 'osobne' ? 'Online' : 'Osobně') . ' · 50 minut · ' . price_kc($b); }
 
 /* The session inside the format card: when (card heading), what (slate), and (when $action) where to go:
    the Meet button (coral, owner's choice) or the address. */
@@ -223,7 +228,7 @@ function mail_build(array $b, DateTimeImmutable $start, string $cancelUrl, ?Date
     // who moved it: a client who did not move it must not wonder why the time changed
     $oldTxt = $old ? ($byClient ? '' : 'Termín přesunula ' . SENDER . '. ') . 'Původní termín ' . cz_at($old) . ' už neplatí.' : '';
     // the amount from the config, never from the browser; on a move nothing new is paid, so only the confirmation
-    $paid = $old ? '' : 'Platba ' . price_kc() . ' byla přijata.';
+    $paid = $old ? '' : 'Platba ' . price_kc($b) . ' byla přijata.';
     $rule = 'Přesunout nebo zdarma zrušit lze nejpozději 36 hodin před sezením. Později se platba nevrací.';
     $linkLabel = 'Přesunout nebo zrušit termín';
     // § 1824 OZ: the confirmation carries the terms; on a move the contract is the same, so only the first time
@@ -234,7 +239,7 @@ function mail_build(array $b, DateTimeImmutable $start, string $cancelUrl, ?Date
     $html = mail_page($subject, $title, session_panel($b, $start, true), [
         $old ? h($oldTxt) : '',
         // the paid amount stands out (owner's choice): navy like the panel, the amount in 600 like the session time
-        $paid ? '<span style="color:#163A55">Platba <b style="font-weight:600">' . h(price_kc()) . '</b> byla přijata.</span>' : '',
+        $paid ? '<span style="color:#163A55">Platba <b style="font-weight:600">' . h(price_kc($b)) . '</b> byla přijata.</span>' : '',
         h($rule) . '<br>' . mail_link($linkLabel, $cancelUrl),
         $terms ? mail_muted('Rezervace se řídí ' . mail_link('obchodními podmínkami', $terms) . '.') : '',
     ], mail_tint($b), 'V příloze je termín do kalendáře.');
@@ -357,7 +362,7 @@ function event_description(array $b): string
     return implode('<br><br>', array_filter([
         event_block('Rezervoval(a)', array_values(array_filter([$b['name'] ?: 'bez jména', $b['email'] ?? '', $b['phone'] ?? '']))),
         $note !== '' ? event_note_block($note) : '',
-        event_block('Zaplacená částka', [number_format(cfg()['price'] / 100, 2, ',', "\u{00A0}") . "\u{00A0}Kč"]),
+        event_block('Zaplacená částka', [number_format(((int)($b['amount'] ?? 0) ?: cfg()['price']) / 100, 2, ',', "\u{00A0}") . "\u{00A0}Kč"]),
         $b['forma'] === 'osobne' ? h(ARRIVE_NOTE) : '',
         lab() ? h('Test webu, Stripe test.') : '',
     ]));
@@ -402,7 +407,7 @@ function mail_owner_new(array $b, DateTimeImmutable $start, string $ownerUrl): a
 function mail_owner_cancelled(array $b, DateTimeImmutable $start, string $ownerUrl, bool $calendar = false): array
 {
     $ahead = cz_ahead((float)$b['hours_before']);
-    $money = $b['refund_id'] ? "Zrušeno $ahead předem, 1 100 Kč se klientovi vrací automaticky."
+    $money = $b['refund_id'] ? "Zrušeno $ahead předem, " . price_kc($b) . " se klientovi vrací automaticky."
         : "Zrušeno jen $ahead předem, peníze se nevrátily.";
     $subject = 'Schůzka byla zrušena: Terapie ' . ($b['forma'] !== 'osobne' ? 'online' : 'osobně') . ' (' . ($b['name'] ?: 'klient') . ') ' . cz_at($start);
     return owner_mail($b, $start, $subject, 'Zrušeno klientem',
@@ -414,11 +419,12 @@ function mail_owner_cancelled(array $b, DateTimeImmutable $start, string $ownerU
 function mail_owner_refund_failed(array $b, DateTimeImmutable $start, string $ownerUrl): array
 {
     // what Stripe says (a part failed, the refund vanished, it waits for an action)
+    $kc = price_kc($b);
     $what = match ($b['refund_status']) {
-        'partial' => 'Ve Stripe se z 1 100 Kč vrátila jen část, zbytek se klientovi nevrátil.',
-        'missing' => 'Vrácení 1 100 Kč ve Stripe není, peníze se klientovi nevracejí.',
-        'requires_action' => 'Vrácení 1 100 Kč čeká ve Stripe na doplnění údajů, peníze zatím neodešly.',
-        default => 'Stripe vrácení 1 100 Kč odmítl, peníze se klientovi nevrátily.',
+        'partial' => "Ve Stripe se z $kc vrátila jen část, zbytek se klientovi nevrátil.",
+        'missing' => "Vrácení $kc ve Stripe není, peníze se klientovi nevracejí.",
+        'requires_action' => "Vrácení $kc čeká ve Stripe na doplnění údajů, peníze zatím neodešly.",
+        default => "Stripe vrácení $kc odmítl, peníze se klientovi nevrátily.",
     };
     return owner_mail($b, $start, 'Vrácení peněz selhalo: ' . ($b['name'] ?: 'klient') . ' · ' . cz_short($start), 'Vrácení peněz selhalo',
         [$what, 'Zkus to tlačítkem znovu (vrátí se, co chybí), nebo to vyřeš ve Stripe (Platby → tahle platba) a klientovi napiš.'],
@@ -445,12 +451,12 @@ function mail_owner_double(array $b, DateTimeImmutable $start, bool $refunded): 
 {
     if (($b['cancelled_by'] ?? '') === 'missed') {
         return owner_mail($b, $start, 'Platba za termín, který už proběhl: ' . ($b['name'] ?: 'klient') . ' · ' . cz_short($start), 'Platba za termín, který už proběhl',
-            [($refunded ? 'Platba přišla, ale web ji kvůli výpadku zpracoval až po začátku sezení. Rezervace nevznikla, 1 100 Kč se klientovi vrací a dostal e-mail.'
+            [($refunded ? 'Platba přišla, ale web ji kvůli výpadku zpracoval až po začátku sezení. Rezervace nevznikla, ' . price_kc($b) . ' se klientovi vrací a dostal e-mail.'
                 : 'Platba přišla, ale web ji kvůli výpadku zpracoval až po začátku sezení. Rezervace nevznikla, ale vrácení peněz se zatím nepovedlo: vyřeš ho prosím ve Stripe.'),
              'Klient mohl na sezení čekat: ozvi se mu prosím.']);
     }
     return owner_mail($b, $start, 'Dvě platby za jeden termín: ' . ($b['name'] ?: 'klient') . ' · ' . cz_short($start), 'Dvě platby za jeden termín',
-        [($refunded ? 'Tenhle klient zaplatil termín, který už měl někdo jiný. Rezervace nevznikla, 1 100 Kč se mu vrací a dostal e-mail.'
+        [($refunded ? 'Tenhle klient zaplatil termín, který už měl někdo jiný. Rezervace nevznikla, ' . price_kc($b) . ' se mu vrací a dostal e-mail.'
             : 'Tenhle klient zaplatil termín, který už měl někdo jiný. Rezervace nevznikla, ale vrácení peněz se zatím nepovedlo: vyřeš ho prosím ve Stripe.'),
          'Kdyby chtěl jiný termín, ozve se, nebo mu napiš.']);
 }
@@ -493,7 +499,7 @@ function mail_owner_deleted(array $b, DateTimeImmutable $start, string $ownerUrl
 {
     return owner_mail($b, $start, 'Smazáno v kalendáři: ' . ($b['name'] ?: 'klient') . ' · ' . cz_short($start), 'Smazáno v kalendáři',
         ['Rezervace je zrušená a termín volný. Peníze se zatím nevrátily a klient od webu nic nedostal.',
-         'Tlačítko vrátí 1 100 Kč a pošle klientovi e-mail, že sezení rušíš.'],
+         'Tlačítko vrátí ' . price_kc($b) . ' a pošle klientovi e-mail, že sezení rušíš.'],
         ['Vrátit peníze a napsat klientovi' => $ownerUrl . '&akce=zrusit']);
 }
 

@@ -1307,7 +1307,7 @@ function booking_view(array $b, ?DateTimeImmutable $now = null): array
     $now ??= new DateTimeImmutable();
     $start = prague($b['slot']);
     $deadline = $start->modify('-' . cfg()['free_cancel_hours'] . ' hours');
-    return ['forma' => $b['forma'], 'den' => $start->format('Y-m-d'), 'cas' => $start->format('G:i'),
+    return ['forma' => $b['forma'], 'den' => $start->format('Y-m-d'), 'cas' => $start->format('G:i'), 'price' => price_kc($b),
         'when' => cz_at($start), 'deadline' => cz_until($deadline),
         'started' => $now >= $start, 'refund' => $now <= $deadline,
         'cancelled' => $b['status'] === 'cancelled', 'refunded' => (bool)$b['refund_id'] && !refund_failed($b),

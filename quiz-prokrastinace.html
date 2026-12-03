@@ -22,23 +22,13 @@
     <!-- Canonical Tag -->
     <link rel="canonical" href="https://khgporadenstvi.cz/quiz-prokrastinace.html">
 
-
-
-
-
-
-    <!-- Favicon -->
     <link rel="icon" href="images/heart.svg" type="image/svg+xml">
     <link rel="icon" href="images/heart-32.png" sizes="32x32" type="image/png">
     <link rel="icon" href="images/heart-96.png" sizes="96x96" type="image/png">
     <link rel="apple-touch-icon" href="images/heart-180.png">
-
-
-    <!-- Preload Critical Fonts -->
     <link rel="preload" href="fonts/Inter/Inter-LatinExt-var.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/Fraunces/Fraunces-500-Soft-cs.woff2" as="font" type="font/woff2" crossorigin>
-
-    <!-- Stylesheets -->
+    <style>@font-face{font-family:'Fraunces';src:url('/fonts/Fraunces/Fraunces-500-Soft-cs.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}@font-face{font-family:'Fraunces Fallback';src:local('Georgia Bold'),local('Georgia-Bold');font-weight:400 700;size-adjust:91.58%;ascent-override:106.79%;descent-override:27.84%;line-gap-override:0%}@font-face{font-family:'Fraunces Fallback Android';src:local('Noto Serif Bold'),local('NotoSerif-Bold');font-weight:400 700;size-adjust:92.44%;ascent-override:105.80%;descent-override:27.59%;line-gap-override:0%}</style>
 
     <!-- Structured Data - Quiz Schema -->
     <script type="application/ld+json">
@@ -96,7 +86,6 @@
       }]
     }
     </script>
-    <style>@font-face{font-family:'Fraunces';src:url('/fonts/Fraunces/Fraunces-500-Soft-cs.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}@font-face{font-family:'Fraunces Fallback';src:local('Georgia Bold'),local('Georgia-Bold');font-weight:400 700;size-adjust:91.58%;ascent-override:106.79%;descent-override:27.84%;line-gap-override:0%}@font-face{font-family:'Fraunces Fallback Android';src:local('Noto Serif Bold'),local('NotoSerif-Bold');font-weight:400 700;size-adjust:92.44%;ascent-override:105.80%;descent-override:27.59%;line-gap-override:0%}</style>
     <link rel="preload" as="image" href="images/editorial/quiz-prokrastinace-1200.webp" imagesrcset="images/editorial/quiz-prokrastinace-640.webp 640w, images/editorial/quiz-prokrastinace-1200.webp 1200w" imagesizes="(max-width: 768px) calc(100vw - 2rem), 800px" fetchpriority="high" data-sync="lcp">
     <style id="proposal">
 @font-face {
@@ -1141,20 +1130,24 @@ html { scroll-behavior: auto; }
 }
 .header .skip-to-main { position: fixed; top: 0; left: 0; z-index: 11000; padding: 8px; background: var(--primary); color: #fff; text-decoration: none; transform: translateY(-100%); }
 .header .skip-to-main:focus { transform: none; }
+.nav-logo a {display:block;line-height:1;text-decoration:none;border-radius:8px}
+.brand {display:flex;align-items:center;gap:10px;min-height:44px}
+.brand-heart {flex:none;width:24px;height:24px;fill:#E8927C}
+.brand-text {display:block;min-width:0}
+.brand-name {display:block;font:500 17px/1.15 Fraunces,"Fraunces Fallback","Fraunces Fallback Android",Georgia,serif;color:#163A55;letter-spacing:-.005em;white-space:nowrap;font-synthesis:none}
+.brand-role {display:block;margin-top:4px;font:500 10.5px/1 Inter,"Inter Fallback","Inter Fallback Android",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#5E6E7C}
+@media (min-width:969px) {
+.brand-name {font-size:19px}
+.brand-heart {width:26px;height:26px}
+}
+@media (max-width:599px) {
+.nav {padding-left:16px;padding-right:16px}
+}
+@media (hover:hover) {
+.nav-logo a:hover .brand-name {text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+}
 </style>
 
-    <style id="brand">
-    
-    .nav-logo a{display:block;line-height:1;text-decoration:none;border-radius:8px}
-    .brand{display:flex;align-items:center;gap:10px;min-height:44px}
-    .brand-heart{flex:none;width:24px;height:24px;fill:#E8927C}
-    .brand-text{display:block;min-width:0}
-    .brand-name{display:block;font:500 17px/1.15 Fraunces,"Fraunces Fallback","Fraunces Fallback Android",Georgia,serif;color:#163A55;letter-spacing:-.005em;white-space:nowrap;font-synthesis:none}
-    .brand-role{display:block;margin-top:4px;font:500 10.5px/1 Inter,"Inter Fallback","Inter Fallback Android",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#5E6E7C}
-    @media (min-width:969px){.brand-name{font-size:19px}.brand-heart{width:26px;height:26px}}
-    @media (max-width:599px){.nav{padding-left:16px;padding-right:16px}} /* same edge as the page text, which is 16px below 600px */
-    @media (hover:hover){.nav-logo a:hover .brand-name{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}}
-    </style>
 </head>
 <body>
     <!-- Header -->

@@ -75,7 +75,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
     return fetch('/api/' + path + (body ? '' : '?' + new URLSearchParams({ b: b, t: t })), opt)
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Chyba ' + r.status); return j; }); });
   }
-  function ahead(h) { if (h < 48) return Math.max(0, Math.floor(h)) + ' h';   // 35.96 h reads 35, never 36 (17 Nov review)
+  function ahead(h) { if (h < 48) return Math.max(0, Math.floor(h)) + ' h';   // 35.96 h reads 35, never 36
    var n = Math.round(h / 24); return n + (n < 5 ? ' dny' : ' dní'); }
   function busy(btn, text) { btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = text; }
   function idle(btn, text) { btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = text; }
@@ -91,7 +91,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
     return '<h1>' + title + '</h1>' +
       (flash ? '<p class="ok" role="status">' + flash + '</p>' : '') +
       '<div class="summary"><b>' + longDay(d.den) + ', ' + d.cas + '–' + endOf(d.cas) + '</b><span>' +
-      (online ? 'Online · Google Meet' : 'Osobně · Vítkovická 3299/3a') + ' · 1 100 Kč' + (d.moves ? ' · přesunuto' : '') + '</span></div>' +
+      (online ? 'Online · Google Meet' : 'Osobně · Vítkovická 3299/3a') + ' · ' + esc(d.price) + (d.moves ? ' · přesunuto' : '') + '</span></div>' +
       '<div class="client"><b>' + esc(d.name || 'Bez jména') + '</b>' + contact + '</div>' +
       (d.note ? '<p class="label">S čím přichází</p><p class="note">' + esc(d.note) + '</p>' : '') +
       (d.clash && !d.cancelled ? '<p class="warn">V kalendáři je ve stejnou dobu i jiná událost.</p>' : '');
@@ -106,9 +106,9 @@ a { color: var(--blue); text-underline-offset: 3px; }
       var by = d.cancelled_by === 'owner' ? 'Zrušila jsi ji ty' : deleted ? 'Smazala jsi ji v kalendáři'
         : 'Zrušil ji klient' + (d.hours_before != null ? ' ' + ahead(d.hours_before) + ' předem' : '');
       acts = d.refunded
-        ? '<p>' + by + '. 1 100 Kč se klientovi vrací.</p>'
+        ? '<p>' + by + '. ' + esc(d.price) + ' se klientovi vrací.</p>'
         : d.refund_failed
-          ? '<p>' + by + '. Vrácení 1 100 Kč ve Stripe neprošlo, peníze se klientovi nevracejí.</p>' +
+          ? '<p>' + by + '. Vrácení ' + esc(d.price) + ' ve Stripe neprošlo, peníze se klientovi nevracejí.</p>' +
             '<div class="actions"><button class="btn" id="cancel">Vrátit peníze znovu</button></div>'
         : after
           ? '<p>' + by + ' až po začátku sezení. Platba se nevrací.</p>'
@@ -116,7 +116,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
           ? '<p>' + by + '. Termín je volný, peníze se zatím nevrátily a klient od webu nic nedostal.</p>' +
             '<div class="actions"><button class="btn" id="cancel">Vrátit peníze a napsat klientovi</button></div>'
           : '<p>' + by + ', peníze se nevrátily (méně než 36 hodin předem).</p>' +
-            '<div class="actions"><button class="btn ghost" id="cancel">Přesto vrátit 1 100 Kč</button></div>';
+            '<div class="actions"><button class="btn ghost" id="cancel">Přesto vrátit ' + esc(d.price) + '</button></div>';
     } else if (d.started) {
       acts = '<p>Sezení už začalo nebo proběhlo. Platba se po sezení nevrací.</p>';
     } else if (d.refunded) {
@@ -136,7 +136,7 @@ a { color: var(--blue); text-underline-offset: 3px; }
     var refundOnly = d.cancelled, deleted = d.cancelled_by === 'calendar', paidBack = !d.cancelled && d.refunded;
     var p = document.getElementById('panel');
     p.className = 'panel';
-    p.innerHTML = '<h2>' + (paidBack ? 'Zrušit sezení?' : refundOnly ? 'Vrátit klientovi 1 100 Kč?' : 'Zrušit sezení a vrátit 1 100 Kč?') + '</h2>' +
+    p.innerHTML = '<h2>' + (paidBack ? 'Zrušit sezení?' : refundOnly ? 'Vrátit klientovi ' + esc(d.price) + '?' : 'Zrušit sezení a vrátit ' + esc(d.price) + '?') + '</h2>' +
       '<p>' + (paidBack ? 'Peníze už jsou vrácené, podruhé se nevracejí. Klient dostane e-mail, že sezení rušíš. Událost z kalendáře zmizí.'
         : deleted ? 'Klient dostane e-mail, že sezení rušíš, a celou částku zpět na kartu.' : refundOnly ? 'Klient dostane e-mail, že mu peníze vracíš.' : 'Klient dostane e-mail, že sezení rušíš, a celou částku zpět na kartu. Událost z kalendáře zmizí.') + '</p>' +
       '<p class="err" id="err" role="alert" hidden></p>' +

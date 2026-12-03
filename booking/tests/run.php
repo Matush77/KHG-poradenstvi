@@ -102,8 +102,19 @@ ok(cz_until(slot_start('2027-07-15', '9:00')->modify('-36 hours')) === 'úterý 
 ok(ucfirst_utf8('čtvrtek') === 'Čtvrtek', 'ucfirst_utf8 capitalises Č');
 ok(cz_label('online', $w) === 'Sezení online · úterý 22. prosince · 13:00–13:50', 'Stripe line item');
 
+// --- price: what the booking paid, the config only without one
+$nb = "\u{00A0}";
+ok(price_kc() === number_format(cfg()['price'] / 100, 0, ',', $nb) . "{$nb}Kč" && !str_contains(price_kc(), ' '), 'price from the config, no-break spaces');
+ok(price_kc(['amount' => 95000]) === "950{$nb}Kč", 'a booking shows what it paid, not the current price');
+ok(price_kc(['amount' => null]) === price_kc(), 'an older booking without an amount falls back to the config');
+$paidOld = ['forma' => 'online', 'slot' => $w->format(DATE_ATOM), 'status' => 'cancelled', 'refund_id' => 're_x', 'refund_status' => 'failed',
+    'hours_before' => 50.0, 'amount' => 95000, 'name' => 'Jana', 'email' => 'j@x.cz', 'phone' => null, 'note' => null, 'cancelled_by' => 'client', 'mail_sent' => 1];
+ok(str_contains(mail_owner_refund_failed($paidOld, $w, 'https://x/?b=1')['text'], "950{$nb}Kč") && !str_contains(mail_owner_refund_failed($paidOld, $w, 'https://x/?b=1')['text'], '1 100'),
+    'her refund e-mail names the amount paid');
+ok(booking_view($paidOld, $w->modify('-3 days'))['price'] === "950{$nb}Kč", 'the cancel and owner pages get the amount paid');
+
 // --- e-mail
-$b = ['pay_id' => 'cs_test_abc', 'forma' => 'online', 'email' => 'jana@example.com', 'meet' => 'https://meet.google.com/abc-defg-hij'];
+$b = ['pay_id' => 'cs_test_abc', 'forma' => 'online', 'amount' => 110000, 'email' => 'jana@example.com', 'meet' => 'https://meet.google.com/abc-defg-hij'];
 $m = mail_build($b, $w, cancel_url('cs_test_abc'));
 ok($m['subject'] === 'Potvrzení: sezení v úterý 22. prosince v 13:00', 'subject');
 ok(str_contains($m['text'], 'zrušit lze nejpozději 36 hodin před sezením. Později se platba nevrací.') && !str_contains($m['text'], 'prosince 1:00'), 'text: 36 hours, no computed date');
@@ -951,7 +962,7 @@ unset($GLOBALS['SMTP_FAKE']);
 
 // --- the event and her e-mail like Google's booking pages
 $gb = ['pay_id' => 'cs_g1', 'forma' => 'osobne', 'name' => 'Jana <b>Nováková</b>', 'email' => 'j@example.com', 'phone' => '+420 600 000 000',
-    'note' => "Úzkosti\npřed zkouškami", 'slot' => '2030-03-04T10:00:00+01:00', 'event_id' => 'khgabc123', 'meet' => null, 'moves' => 0];
+    'note' => "Úzkosti\npřed zkouškami", 'slot' => '2030-03-04T10:00:00+01:00', 'event_id' => 'khgabc123', 'meet' => null, 'moves' => 0, 'amount' => 110000];
 ok(event_title($gb) === 'Terapie osobně (Jana <b>Nováková</b>)' && event_title(['forma' => 'online'] + $gb) === 'Terapie online (Jana <b>Nováková</b>)', 'google: event title "Terapie osobně (Jméno)"');
 $gd = event_description($gb);
 ok(str_contains($gd, '<b>Rezervoval(a)</b><br>Jana &lt;b&gt;Nováková&lt;/b&gt;<br>j@example.com<br>+420 600 000 000'), 'google: "Rezervoval(a)" with name, e-mail and phone, escaped');

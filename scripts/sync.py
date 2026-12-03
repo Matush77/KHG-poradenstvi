@@ -1,7 +1,8 @@
 """Keeps the copied parts of the static pages in step.
 
-  python3 scripts/sync.py           write: header, footer and version stamps into every page
+  python3 scripts/sync.py           write: head, header, footer, CSS and version stamps into every page
   python3 scripts/sync.py --check   only report what is out of step (exit 1); check-indexing.py runs this
+  python3 scripts/sync.py --price 1200   new session price in Kč: booking/src/config.php and every page, then the rest
 
 1. Header: partials/header.html into every top-level page that has <header class="header">, with the menu link of
    the page's section marked active (Ceník, Blog, Kvízy).
@@ -11,15 +12,32 @@
    old copy. Never edit ?v= by hand: run this script after changing a JS file.
 4. CSS: all of a page's CSS is the one inline <style id="proposal">, built from partials/theme/ (23 Nov; before,
    css/*.css files overridden by hand-kept inline copies). Inline on purpose: no extra request, nothing
-   render-blocking. Every page gets base.css (the homepage home-first.css before it) (+ its base-* part) + core.css + its page part(s) + tail.css, see
+   render-blocking. Every page gets base.css (the homepage home-first.css before it) (+ its base-* part) + core.css + its page part(s) + tail.css + brand.css, see
    theme_for(); edit those files, never the block in a page. A page may not link a stylesheet (check fails).
    Each page gets only the rules that can match it (shake(): comments and rules needing a class or id the page
    and its JS never mention are left out), so a rule may sit in a shared part even if one page uses it.
 5. LCP preload: a page with an <img fetchpriority="high"> (not inside <picture>) gets a matching
    <link rel="preload" as="image" data-sync="lcp"> just before its CSS, so the browser starts that image before it
    has read the inline CSS. The homepage keeps its hand-written preload (its portrait is a <picture>).
+6. <head>: partials/head.html (favicons, font preloads, the Fraunces @font-face) into every top-level page, just after
+   its canonical link (404.html: before its CSS). The homepage skips the @font-face line: its CSS has its own.
+   Older copies of those lines and their comments are removed first, wherever they were, and runs of blank lines in
+   the <head> become one.
+7. The client's cancel page (rezervace/zruseni.html, the block <div class="site-header-host">…<!-- /site-header -->):
+   partials/header.html without its skip link and with no menu item active, inside a declarative shadow root together
+   with the CSS of cenik.html that can match the header (shake()), :root/html/body turned into :host. The page's own
+   CSS and the site's cannot touch each other; rezervace/site-header.js only wires the menu.
+8. sitemap.xml: every top-level page with a canonical link and no noindex, in the order already there (new pages
+   last). <lastmod> of an article is its article:modified_time; other pages keep theirs, a new page gets today.
+   <priority> stays; a new blog-/quiz- page gets 0.7, other new pages 0.5. Never edit sitemap.xml by hand.
+9. --price N only: the session price. config.php (what Stripe charges) gets N, and every page and llms.txt has the old
+   price replaced in each way it is written ("1 100 Kč", "1&nbsp;100&nbsp;Kč", "1 100–…", "price": "1100").
+   check-indexing.py then fails on any Kč amount that is neither the price nor an extra-session price
+   (site_facts.EXTRA_PRICES). Bookings already paid keep their own amount (booking/src/mail.php price_kc()).
 """
 import hashlib, pathlib, re, sys
+
+import site_facts
 
 root = pathlib.Path(__file__).resolve().parent.parent
 CHECK = "--check" in sys.argv[1:]
@@ -74,13 +92,53 @@ def header_for(name):
     return out
 
 
+HEAD_LINE_RE = re.compile(r'^[ \t]*(?:<link rel="(?:icon|apple-touch-icon)"[^>]*>|<link rel="preload"[^>]*as="font"[^>]*>'
+                          r"|<style>@font-face\{font-family:'Fraunces'[^<]*</style>"
+                          r"|<!-- (?:Favicon|Preload Critical Fonts|Stylesheets) -->)[ \t]*\n", re.M)
+
+
+def head_parts(name, content):
+    """The page with partials/head.html in its <head> (see 6. above)."""
+    end = content.index("</head>")
+    head, rest = HEAD_LINE_RE.sub("", content[:end]), content[end:]
+    lines = partial("head.html").split("\n")
+    if name == "index.html":
+        lines = [l for l in lines if not l.startswith("<style>@font-face")]
+    canon = re.search(r'^([ \t]*)<link rel="canonical"[^>]*>\n', head, re.M)
+    if canon:
+        at, indent = canon.end(), canon[1]
+    else:
+        style = re.search(r"^([ \t]*)<style\b", head, re.M)
+        if not style:
+            raise SystemExit(f"{name}: no canonical link and no <style> to put the head part before")
+        at, indent = style.start(), style[1]
+    block = "\n" + "".join(f"{indent}{l}\n" for l in lines) + "\n"
+    head = re.sub(r"\n(?:[ \t]*\n){2,}", "\n\n", head[:at] + block + head[at:])
+    return head + rest
+
+
+BRAND_STYLE_RE = re.compile(r'\n[ \t]*<style id="brand">[\s\S]*?</style>')
+SHADOW_HEADER_RE = re.compile(r'<div class="site-header-host">[\s\S]*?</div><!-- /site-header -->')
+
+
+def shadow_header():
+    """The site header for the client's cancel page (see 7. above)."""
+    header = re.sub(r'\n[ \t]*<a class="skip-to-main"[^>]*>[^<]*</a>', "", header_for(""))   # its #main is not there
+    words = set(re.findall(r"[\w-]+", header + read(root / "rezervace" / "site-header.js")))
+    css = shake(theme_for("cenik.html"), words, ())
+    css = re.sub(r":root\b", ":host", css)
+    css = re.sub(r"(^|[\s,{}>])(html|body)(?=[\s,{.:\[>])", r"\1:host", css)
+    css += "\n:host { display: block; padding: 0 !important; margin: 0 !important; min-height: 0 !important; background: none !important; }"
+    return f'<div class="site-header-host"><template shadowrootmode="open"><style>\n{css}\n</style>\n{header}\n</template></div><!-- /site-header -->'
+
+
 def theme_part(name):
     text = read(root / "partials" / "theme" / f"{name}.css")
     return text[:-1] if text.endswith("\n") else text
 
 
 def theme_for(name):
-    """All CSS of a page, in cascade order: base (+ its base-* part), core, the page's own part(s), tail.
+    """All CSS of a page, in cascade order: base (+ its base-* part), core, the page's own part(s), tail, brand.
     None = the page has no CSS block (the booking admin pages under rezervace/ carry their own)."""
     if name == "index.html":
         base, own = [], ["home"]
@@ -99,7 +157,7 @@ def theme_for(name):
     else:
         return None
     first = ["home-first"] if name == "index.html" else []
-    return "\n".join(theme_part(p) for p in [*first, "base", *base, "core", *own, "tail"])
+    return "\n".join(theme_part(p) for p in [*first, "base", *base, "core", *own, "tail", "brand"])
 
 
 def block_end(css, i):
@@ -218,11 +276,76 @@ def stamp_assets(file, content):
 changed = []
 
 
+def set_price(new):
+    """New session price (whole Kč) into config.php and in place of the old one on every page and in llms.txt."""
+    old = site_facts.config_price()
+    if new == old:
+        print(f"price is already {site_facts.kc(new)} Kč")
+        return
+    if new <= 0 or new in site_facts.EXTRA_PRICES:
+        raise SystemExit(f"--price {new}: not a session price (the extra-session prices are {site_facts.EXTRA_PRICES})")
+    cfg = read(site_facts.CONFIG)
+    cfg = site_facts.CONFIG_PRICE_RE.sub(lambda m: f"{m[1]}{new * 100}{m[3]}", cfg, count=1)
+    cfg = re.sub(r"// [\d ]+ Kč in haléře", f"// {site_facts.kc(new)} Kč in haléře", cfg, count=1)
+    site_facts.CONFIG.write_text(cfg, encoding="utf-8", newline="")
+    # each mention keeps its own kind of space ("1 100", "1&nbsp;100", "1\u00a0100")
+    def written(m):
+        sep = re.search(site_facts.SPACE, m[0])
+        return site_facts.kc(new).replace(" ", sep[0] if sep else " ")
+    for f in site_facts.price_files():
+        old_text = read(f)
+        text = site_facts.amount_re(old).sub(written, old_text)
+        text = text.replace(f'"price": "{old}"', f'"price": "{new}"')
+        if text != old_text:
+            f.write_text(text, encoding="utf-8", newline="")
+            print(f"price {site_facts.kc(old)} -> {site_facts.kc(new)} Kč: {f.relative_to(root)}")
+    print("Also: Google Business Profile, Firmy.cz, ZnámýLékař, Terapie.cz, Živéfirmy.cz, Facebook, Instagram (.claude/CLAUDE.md)")
+
+
+if "--price" in sys.argv[1:]:
+    if CHECK:
+        raise SystemExit("--price and --check do not go together")
+    try:
+        set_price(int(sys.argv[sys.argv.index("--price") + 1]))
+    except (IndexError, ValueError):
+        raise SystemExit("--price takes the new price in whole Kč, e.g. --price 1200")
+
+
 def save(file, old, new):
     if new != old:
         changed.append(str(file.relative_to(root)))
         if not CHECK:
             file.write_text(new, encoding="utf-8", newline="")
+
+
+SITE = "https://khgporadenstvi.cz"
+URL_RE = re.compile(r"<url>\s*<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>\s*<priority>([^<]+)</priority>\s*</url>")
+
+
+def sitemap(pages):
+    """sitemap.xml for the public pages (see 8. above)."""
+    import datetime
+    path = root / "sitemap.xml"
+    old = {loc: (mod, pri) for loc, mod, pri in URL_RE.findall(read(path))}
+    public = {}
+    for page in pages:
+        if page.parent != root:
+            continue
+        html = read(page)
+        canon = re.findall(r'<link rel="canonical" href="([^"]*)"', html)
+        if not canon or re.search(r'<meta name="robots" content="[^"]*noindex', html):
+            continue
+        want = SITE + "/" + ("" if page.name == "index.html" else page.name)
+        if canon != [want]:
+            raise SystemExit(f"{page.name}: canonical {canon}, expected {want}")
+        mod = re.search(r'<meta property="article:modified_time" content="(\d{4}-\d\d-\d\d)', html)
+        was = old.get(want)
+        public[want] = (mod[1] if mod else was[0] if was else datetime.date.today().isoformat(),
+                        was[1] if was else "0.7" if page.name.startswith(("blog-", "quiz-")) else "0.5")
+    order = [u for u in old if u in public] + sorted(u for u in public if u not in old)
+    body = "".join(f"  <url>\n    <loc>{u}</loc>\n    <lastmod>{public[u][0]}</lastmod>\n    <priority>{public[u][1]}</priority>\n  </url>\n"
+                   for u in order)
+    return path, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + "</urlset>\n"
 
 
 # JS that links to CSS first (rezervace/site-header.js loads the site's stylesheets), so the pages then stamp the
@@ -241,6 +364,8 @@ for page in pages:
         if HEADER_RE.search(new):
             new = replace_one(HEADER_RE, new, header_for(page.name), page.name, "header")
         new = replace_one(FOOTER_RE, new, partial("footer.html"), page.name, "footer")
+        new = head_parts(page.name, new)
+        new = BRAND_STYLE_RE.sub("", new)   # now partials/theme/brand.css
         theme = theme_for(page.name)
         found = len(THEME_RE.findall(new))
         if found != (0 if theme is None else 1):
@@ -253,8 +378,13 @@ for page in pages:
                 new = lcp_preload(new)
         if STYLESHEET_RE.search(new):
             raise SystemExit(f"{page.name}: links a stylesheet; all CSS belongs in partials/theme/ (see theme_for())")
+    if page.parent != root and SHADOW_HEADER_RE.search(new):
+        new = replace_one(SHADOW_HEADER_RE, new, shadow_header(), page.name, "site header")
     new = stamp_assets(page, new)
     save(page, old, new)
+
+map_path, map_new = sitemap(pages)
+save(map_path, read(map_path), map_new)
 
 if CHECK:
     if changed:
