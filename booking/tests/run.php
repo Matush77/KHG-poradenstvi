@@ -3,7 +3,7 @@
    Runs against a throwaway config dir with a dummy test key, so nothing real is touched. */
 declare(strict_types=1);
 
-// never from the web (16 Nov review: an address trick could reach this file, and it does heavy password work)
+// never from the web (an address trick could reach this file, and it does heavy password work)
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 $tmp = sys_get_temp_dir() . '/khg-booking-test-' . bin2hex(random_bytes(4));
@@ -221,7 +221,7 @@ ok(str_contains(mail_client_cancelled($ob + ['moves' => 2], $w, false)['ics'], '
 ok(str_contains(mail_eml($cc), 'text/calendar; charset=utf-8; method=CANCEL') && str_contains(mail_eml(mail_build($ob, $w, 'http://x')), 'method=PUBLISH'), 'eml: CANCEL on the cancellation, PUBLISH on the confirmation');
 ok(mail_client_cancelled($ob, $w, false, false)['ics'] !== null && mail_client_cancelled($ob, $w, false, true, true)['ics'] !== null, 'cancelled: late and by her also remove it');
 $cr = mail_client_cancelled($ob, $w, true);
-// the calendar file shares the Google event's UID, so Google Calendar keeps one copy (owner, 18 Nov); older bookings keep theirs
+// the calendar file shares the Google event's UID, so Google Calendar keeps one copy (owner's choice); older bookings keep theirs
 state_set('ics_google_uid_from', '1000');
 $gb = $ob + ['event_id' => 'khgabc123', 'created_at' => 2000];
 ok(str_contains(mail_build($gb, $w, 'http://x')['ics'], "UID:khgabc123@google.com\r\n"), 'ics UID: the Google event\'s iCalUID');
@@ -242,7 +242,7 @@ ok(str_contains($oc['text'], 'vrací automaticky') && !str_contains($oc['html'],
 db()->prepare('INSERT INTO notes (pay_id, note, created_at) VALUES (?, ?, ?)')->execute(['cs_test_old', 'x', time() - 3 * 86400]);
 db()->prepare('DELETE FROM notes WHERE created_at < ?')->execute([time() - 2 * 86400]);
 ok(!db()->query("SELECT COUNT(*) FROM notes WHERE pay_id = 'cs_test_old'")->fetchColumn(), 'notes of unpaid checkouts are forgotten after 2 days');
-// retention (owner, 15 Nov): the message 30 days after the session, the booking 3 years after it
+// retention (owner's choice): the message 30 days after the session, the booking 3 years after it
 $fo = db()->prepare("INSERT INTO bookings (pay_id, slot, forma, email, name, note, status, created_at, updated_at) VALUES (?, ?, 'online', 'a@example.com', 'Jana', 'vzkaz', ?, 0, 0)");
 $fo->execute(['cs_ret_29d', (new DateTimeImmutable('-29 days'))->format(DATE_ATOM), 'booked']);
 $fo->execute(['cs_ret_31d', (new DateTimeImmutable('-31 days'))->format(DATE_ATOM), 'booked']);
@@ -288,7 +288,7 @@ ok(str_starts_with($od['text'], 'Smazáno v kalendáři') && str_contains($od['t
 $dl = mail_owner_declined($fb, $w, owner_url('cs_test_free'));
 ok(str_contains($dl['text'], 'rezervace proto platí dál') && $dl['reply_to'] === 'a@example.com', 'owner told about a declined invitation');
 
-// --- her move from the hours page (16 Nov): any whole hour 7-20 in the window, outside her hours too, never onto another session
+// --- her move from the hours page: any whole hour 7-20 in the window, outside her hours too, never onto another session
 $d6 = (new DateTimeImmutable('+6 days', new DateTimeZone('Europe/Prague')))->format('Y-m-d');
 $ins->execute(['cs_test_other', (new DateTimeImmutable($d6 . ' 18:30', new DateTimeZone('Europe/Prague')))->format(DATE_ATOM), 0]);
 throws(fn() => owner_move('cs_test_free', $d6, '6:00'), 400, 'owner move before 7:00 refused');
@@ -382,7 +382,7 @@ hours_save(['online' => [1 => [9, 10], 2 => [17, 8]], 'osobne' => [4 => [13]]], 
 ok(hours_week()['online'][2] === [8, 17], 'hours are sorted and kept');
 throws(fn() => hours_save(['online' => [1 => [18]]], [], hours_version(), 'test', $nowH), 400, 'an hour after 17:00 refused');
 throws(fn() => hours_save(['online' => [1 => ['9']]], [], hours_version(), 'test', $nowH), 400, 'an hour as text refused');
-// notice and window, set on the hours page (owner, 18 Nov)
+// notice and window, set on the hours page (owner's choice)
 ok(booking_rules() === ['notice' => 4, 'ahead' => 70], 'rules: 4 hours and 70 days until she sets them');
 hours_save([], [], hours_version(), 'test', $nowH, ['notice' => 12, 'ahead' => 28]);
 [$wf, $wt] = slot_window(prague('2026-12-21T10:15'));
@@ -396,7 +396,7 @@ throws(fn() => hours_save(['hack' => [1 => [9]]], [], hours_version(), 'test', $
 throws(fn() => hours_save([], ['online' => ['2026-11-13' => [9]]], hours_version(), 'test', $nowH), 400, 'a day gone by refused');
 throws(fn() => hours_save([], ['online' => ['2026-02-30' => [9]]], hours_version(), 'test', $nowH), 400, 'an impossible date refused');
 throws(fn() => hours_save([], [], $v0, 'test', $nowH), 409, 'a save from an old version refused (another device saved meanwhile)');
-// Mon 16 Nov: week 9, 10. Tue 17 Nov: holiday (closed though Tuesday has 8, 17). Sat 21 Nov: own hours 14. Mon 23: closed for the day.
+// Mon week 9, 10. Tue holiday (closed though Tuesday has 8, 17). Sat own hours 14. Mon 23: closed for the day.
 hours_save([], ['online' => ['2026-11-21' => [14], '2026-11-23' => []]], hours_version(), 'test', $nowH);
 $o = hours_open(prague('2026-11-16T00:00:00+01:00'), prague('2026-11-23T23:59:00+01:00'))['online'];
 $hrs = array_map(fn($b) => date('Y-m-d G', $b[0]), $o);
@@ -442,7 +442,7 @@ ok(count(array_filter(owner_devices($d1['id']), fn($x) => $x['current'])) === 1,
 owner_logout($d2['id'], $d1['id']);
 ok(owner_device($d2['token']) === null && owner_device($d1['token']) !== null, 'signing out one device leaves the others');
 
-// --- 16 Nov bug hunt
+// --- e-mail limits and retries
 ok(smtp_backoff("SMTP: expected 250, got 550-You have reached your daily limit for sending email. Please try again\r\n550 later.") === MAIL_PAUSE_MINUTES, 'the mailbox limit error is recognised');
 ok(smtp_backoff('SMTP: expected 235, got 535 Authentication failed') !== MAIL_PAUSE_MINUTES, 'a wrong password is not a limit');
 ok(mail_paused() === 0, 'mail not paused at first');
@@ -459,7 +459,7 @@ db()->prepare("INSERT INTO bookings (pay_id, slot, forma, email, status, cancell
     ->execute([(new DateTimeImmutable('-3 hours'))->format(DATE_ATOM)]);
 throws(fn() => owner_cancel('cs_test_bh_delafter'), 409, 'no refund for a session deleted from the calendar after it started');
 
-// --- 16 Nov review: the eight problems, each with Stripe and Google answers made up on purpose
+// --- holds, Meet links, refunds, moves, cancellations: Stripe and Google answers made up on purpose
 $FAKE = [];
 $CALLS = [];
 $GLOBALS['HTTP_FAKE'] = function (string $m, string $u, ?string $b, array $h) use (&$FAKE, &$CALLS) {
@@ -475,15 +475,15 @@ $add = db()->prepare("INSERT INTO bookings (pay_id, slot, forma, email, name, st
 $slotR = $at('+20 days');
 db()->prepare('INSERT INTO holds (slot, pay_id, expires_at, who, browser, nonce) VALUES (?, NULL, ?, ?, ?, ?)')
     ->execute([$slotR, time() + 31 * 60 + 120, 'whoR', 'browserR', 'n1']);
-throws(fn() => release_own_hold('browserR', $slotR), 409, 'review 1: a second tab cannot replace a hold whose payment page is still being made');
-ok((bool)db()->query("SELECT 1 FROM holds WHERE nonce = 'n1'")->fetchColumn(), 'review 1: and that hold stays');
+throws(fn() => release_own_hold('browserR', $slotR), 409, 'a second tab cannot replace a hold whose payment page is still being made');
+ok((bool)db()->query("SELECT 1 FROM holds WHERE nonce = 'n1'")->fetchColumn(), 'and that hold stays');
 foreach (['a', 'b', 'c'] as $i => $x) db()->prepare('INSERT INTO holds (slot, pay_id, expires_at, who, browser, nonce) VALUES (?, ?, ?, ?, ?, ?)')
     ->execute([$at('+' . (21 + $i) . ' days'), null, time() + 31 * 60 + 120 + $i, 'whoR', 'b' . $x, 'm' . $x]);
 cap_holds('whoR', time());
-ok((int)db()->query("SELECT COUNT(*) FROM holds WHERE who = 'whoR'")->fetchColumn() === 4, 'review 1: the visitor limit never ends a hold whose request is still running');
+ok((int)db()->query("SELECT COUNT(*) FROM holds WHERE who = 'whoR'")->fetchColumn() === 4, 'the visitor limit never ends a hold whose request is still running');
 db()->prepare('UPDATE holds SET expires_at = ? WHERE nonce = ?')->execute([time() + 31 * 60 + 120 - 120, 'n1']);   // made 2 minutes ago: dead
 release_own_hold('browserR', $slotR);
-ok(!db()->query("SELECT 1 FROM holds WHERE nonce = 'n1'")->fetchColumn(), 'review 1: a hold stuck without a Stripe page for a minute is let go');
+ok(!db()->query("SELECT 1 FROM holds WHERE nonce = 'n1'")->fetchColumn(), 'a hold stuck without a Stripe page for a minute is let go');
 db()->exec("DELETE FROM holds WHERE who = 'whoR'");
 // the last line: a second payment for a time already booked is refunded, not booked
 $slotD = $at('+25 days');
@@ -492,11 +492,11 @@ $FAKE = ['#GET .*/checkout/sessions/cs_rv_second#' => fn() => [200, ['id' => 'cs
     '#POST .*/v1/refunds#' => fn() => [200, ['id' => 're_double', 'status' => 'pending']]];
 $dmeta = ['den' => substr($slotD, 0, 10), 'cas' => '10:00', 'forma' => 'online', 'email' => 'b@example.com', 'jmeno' => 'Petr Novák', 'telefon' => '', 'kopie' => site_copy()];
 $d = book_paid(['id' => 'cs_rv_second', 'payment_status' => 'paid', 'metadata' => $dmeta]);
-ok($d['status'] === 'cancelled' && $d['cancelled_by'] === 'double' && $d['refund_id'] === 're_double', 'review 1: a payment for a time already booked is refunded, not booked');
+ok($d['status'] === 'cancelled' && $d['cancelled_by'] === 'double' && $d['refund_id'] === 're_double', 'a payment for a time already booked is refunded, not booked');
 ok(booking_get('cs_rv_first')['status'] === 'booked' && !in_array('POST https://www.googleapis.com/calendar/v3/calendars/' . rawurlencode(cfg()['calendar']) . '/events?conferenceDataVersion=1&sendUpdates=none', $CALLS, true),
-    'review 1: the first booking stays, no second calendar event');
-ok(!db()->query("SELECT 1 FROM mail_queue WHERE pay_id = 'cs_rv_second'")->fetchColumn(), 'review 1: the client and she are both told (nothing left in the queue)');
-ok(str_contains(mail_client_double($d, prague($d['slot']))['text'], 'vrací celá'), 'review 1: the client e-mail says the money comes back');
+    'the first booking stays, no second calendar event');
+ok(!db()->query("SELECT 1 FROM mail_queue WHERE pay_id = 'cs_rv_second'")->fetchColumn(), 'the client and she are both told (nothing left in the queue)');
+ok(str_contains(mail_client_double($d, prague($d['slot']))['text'], 'vrací celá'), 'the client e-mail says the money comes back');
 
 // 2. Meet link still being made: no confirmation with a dead button; it goes once the link is there
 $slotM = $at('+26 days');
@@ -510,32 +510,32 @@ $FAKE = ['#POST .*/freeBusy#' => fn() => [200, ['calendars' => array_fill_keys(a
     '#GET .*/checkout/sessions/cs_rv_meet#' => fn() => [200, ['id' => 'cs_rv_meet', 'payment_intent' => 'pi_rv_meet', 'amount_total' => 110000]],
     '#GET .*/v1/refunds\?#' => fn() => [200, ['data' => []]]];
 $m1 = finish_booking('cs_rv_meet');
-ok($m1['status'] === 'booked' && !$m1['meet'] && !$m1['mail_sent'], 'review 2: without the Meet link the confirmation waits');
+ok($m1['status'] === 'booked' && !$m1['meet'] && !$m1['mail_sent'], 'without the Meet link the confirmation waits');
 ok(!str_contains(session_panel($m1, prague($m1['slot']), true), 'href="#"') && str_contains(session_panel($m1, prague($m1['slot']), true), MEET_LATER),
-    'review 2: an e-mail without the link never has a button to "#"');
+    'an e-mail without the link never has a button to "#"');
 $link = 'https://meet.google.com/abc-defg-hij';
 $m2 = finish_booking('cs_rv_meet');
-ok($m2['meet'] === $link && $m2['mail_sent'] == 1, 'review 2: the safety net picks up the link and sends the confirmation with it');
+ok($m2['meet'] === $link && $m2['mail_sent'] == 1, 'the safety net picks up the link and sends the confirmation with it');
 
 // 3. refunds: Stripe's "failed" is a failure, and a later failure reaches her
 $add->execute(['cs_rv_ref', $at('+27 days'), 'online', 'booked', null, null, null, 0, 0]);
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_ref#' => fn() => [200, ['id' => 'cs_rv_ref', 'payment_intent' => 'pi_r']],
     '#POST .*/v1/refunds#' => fn() => [200, ['id' => 're_bad', 'status' => 'failed', 'failure_reason' => 'expired_or_canceled_card']]];
-throws(fn() => cancel_booking('cs_rv_ref', null, true), 502, 'review 3: a refund Stripe answers with "failed" is not shown as refunded');
-ok(booking_get('cs_rv_ref')['status'] === 'booked', 'review 3: and the booking stays');
+throws(fn() => cancel_booking('cs_rv_ref', null, true), 502, 'a refund Stripe answers with "failed" is not shown as refunded');
+ok(booking_get('cs_rv_ref')['status'] === 'booked', 'and the booking stays');
 $add->execute(['cs_rv_ref2', $at('+28 days'), 'online', 'cancelled', null, 're_later', 'pending', 0, 0]);
 $FAKE = ['#GET .*/v1/refunds/re_later#' => fn() => [200, ['id' => 're_later', 'status' => 'failed', 'failure_reason' => 'lost_or_stolen_card']]];
 $retry = false;
 try { refund_changed('re_later'); } catch (RuntimeException $e) { $retry = true; }
 $rf = booking_get('cs_rv_ref2');
 ok($retry, 'r3: Stripe could not be compared: the webhook answers an error so Stripe sends it again');
-ok($rf['refund_status'] === 'failed' && !booking_view($rf)['refunded'] && booking_view($rf)['refund_failed'], 'review 3: a refund failing later (webhook) is recorded');
-ok(str_contains(mail_owner_refund_failed($rf, prague($rf['slot']), owner_url('cs_rv_ref2'))['text'], 'nevrátily'), 'review 3: she gets an e-mail about it');
+ok($rf['refund_status'] === 'failed' && !booking_view($rf)['refunded'] && booking_view($rf)['refund_failed'], 'a refund failing later (webhook) is recorded');
+ok(str_contains(mail_owner_refund_failed($rf, prague($rf['slot']), owner_url('cs_rv_ref2'))['text'], 'nevrátily'), 'she gets an e-mail about it');
 try { refund_changed('re_later'); } catch (RuntimeException $e) {}
-ok(booking_get('cs_rv_ref2')['refund_status'] === 'failed' && (int)db()->query("SELECT COUNT(*) FROM mail_queue WHERE pay_id = 'cs_rv_ref2'")->fetchColumn() === 0, 'review 3: a repeated webhook changes nothing');
+ok(booking_get('cs_rv_ref2')['refund_status'] === 'failed' && (int)db()->query("SELECT COUNT(*) FROM mail_queue WHERE pay_id = 'cs_rv_ref2'")->fetchColumn() === 0, 'a repeated webhook changes nothing');
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_ref2#' => fn() => [200, ['id' => 'cs_rv_ref2', 'payment_intent' => 'pi_r2']],
     '#POST .*/v1/refunds#' => fn($m, $u, $b, $h) => [200, ['id' => in_array('Idempotency-Key: cancel-cs_rv_ref2-after-re_later', $h, true) ? 're_again' : 're_samekey', 'status' => 'pending']]];
-ok(owner_cancel('cs_rv_ref2')['refund_id'] === 're_again', 'review 3: after a failed refund she can refund again (a new Stripe key)');
+ok(owner_cancel('cs_rv_ref2')['refund_id'] === 're_again', 'after a failed refund she can refund again (a new Stripe key)');
 
 // 4. covered by .htaccess (needs Apache) and the command-line guard at the top of this file
 
@@ -543,15 +543,15 @@ ok(owner_cancel('cs_rv_ref2')['refund_id'] === 're_again', 'review 3: after a fa
 $slotV = $at('+29 days');
 $add->execute(['cs_rv_move', $slotV, 'online', 'booked', 'evMove', null, null, 0, 0]);
 db()->prepare("UPDATE bookings SET lock_until = ? WHERE pay_id = 'cs_rv_move'")->execute([time() + 30]);
-throws(fn() => owner_move('cs_rv_move', substr($at('+30 days'), 0, 10), '12:00'), 409, 'review 5: a second move while the first is talking to Google is refused');
-throws(fn() => cancel_booking('cs_rv_move'), 409, 'review 5: so is a cancellation');
+throws(fn() => owner_move('cs_rv_move', substr($at('+30 days'), 0, 10), '12:00'), 409, 'a second move while the first is talking to Google is refused');
+throws(fn() => cancel_booking('cs_rv_move'), 409, 'so is a cancellation');
 db()->exec("UPDATE bookings SET lock_until = NULL WHERE pay_id = 'cs_rv_move'");
 $FAKE = ['#PATCH .*/events/evMove#' => fn() => [500, ['error' => 'boom']]];
-throws(fn() => owner_move('cs_rv_move', substr($at('+30 days'), 0, 10), '12:00'), 502, 'review 5: Google fails the move');
+throws(fn() => owner_move('cs_rv_move', substr($at('+30 days'), 0, 10), '12:00'), 502, 'Google fails the move');
 $mv = booking_get('cs_rv_move');
-ok($mv['slot'] === $slotV && !$mv['lock_until'], 'review 5: the booking is back on its time and unlocked');
+ok($mv['slot'] === $slotV && !$mv['lock_until'], 'the booking is back on its time and unlocked');
 $FAKE = ['#PATCH .*/events/evMove#' => fn() => [200, ['id' => 'evMove']]];
-ok(owner_move('cs_rv_move', substr($at('+30 days'), 0, 10), '12:00')['slot'] !== $slotV && !booking_get('cs_rv_move')['lock_until'], 'review 5: a move that works unlocks');
+ok(owner_move('cs_rv_move', substr($at('+30 days'), 0, 10), '12:00')['slot'] !== $slotV && !booking_get('cs_rv_move')['lock_until'], 'a move that works unlocks');
 
 // 6. cancellation: a calendar event Google failed to delete is retried; e-mails wait in the queue until sent
 $add->execute(['cs_rv_can', $at('+31 days'), 'osobne', 'booked', 'evCan', null, null, 0, 0]);
@@ -559,16 +559,16 @@ $FAKE = ['#GET .*/checkout/sessions/cs_rv_can#' => fn() => [200, ['id' => 'cs_rv
     '#POST .*/v1/refunds#' => fn() => [200, ['id' => 're_can', 'status' => 'succeeded']],
     '#DELETE .*/events/evCan#' => fn() => [503, ['error' => 'backend']]];
 $cn = cancel_booking('cs_rv_can', null, true);
-ok($cn['status'] === 'cancelled' && booking_get('cs_rv_can')['stale_event'] === 'evCan', 'review 6: a failed calendar delete is written down');
-ok($cn['mailed'] === true, 'review 6: the page hears whether the client e-mail went');
+ok($cn['status'] === 'cancelled' && booking_get('cs_rv_can')['stale_event'] === 'evCan', 'a failed calendar delete is written down');
+ok($cn['mailed'] === true, 'the page hears whether the client e-mail went');
 $FAKE = ['#DELETE .*/events/evCan#' => fn() => [204, []]];
 event_gone('cs_rv_can', 'evCan');
-ok(booking_get('cs_rv_can')['stale_event'] === null, 'review 6: the next try deletes it and crosses it off');
+ok(booking_get('cs_rv_can')['stale_event'] === null, 'the next try deletes it and crosses it off');
 ok(mail_queued('rv-bad-kind', 'cs_rv_can', 'no_such_kind') === false && (bool)db()->query("SELECT 1 FROM mail_queue WHERE name = 'rv-bad-kind'")->fetchColumn(),
-    'review 6: an e-mail that could not go stays queued for the safety net');
+    'an e-mail that could not go stays queued for the safety net');
 db()->exec("DELETE FROM mail_queue WHERE name = 'rv-bad-kind'");
 
-// --- 16 Nov review, the open findings: each with the same kind of made-up answers
+// --- lost answers, sync, Stripe lists, old payments, concurrency: the same kind of made-up answers
 // 7. Google made the event but the answer was lost: the retry finds it (same id), no second event
 $slotE = $at('+32 days');
 db()->prepare("INSERT INTO bookings (pay_id, slot, forma, email, name, status, owner_mailed, mail_sent, created_at, updated_at) VALUES ('cs_rv_ev', ?, 'osobne', NULL, 'Jana Nováková', 'failed', 1, 1, ?, ?)")
@@ -581,8 +581,8 @@ $FAKE = ['#POST .*/freeBusy#' => fn() => [200, ['calendars' => array_fill_keys(a
     '#GET .*/checkout/sessions/cs_rv_ev#' => fn() => [200, ['id' => 'cs_rv_ev', 'payment_intent' => 'pi_ev', 'amount_total' => 110000]],
     '#GET .*/v1/refunds\?#' => fn() => [200, ['data' => []]]];
 $e7 = finish_booking('cs_rv_ev');
-ok($e7['status'] === 'booked' && $e7['event_id'] === $evId && $posts === 1, 'open 7: a retry after a lost answer takes the event Google already made');
-ok(preg_match('/^[a-v0-9]{5,1024}$/', $evId) === 1 && $evId !== gcal_event_id('cs_rv_other'), 'open 7: the event id is one Google accepts, one per payment');
+ok($e7['status'] === 'booked' && $e7['event_id'] === $evId && $posts === 1, 'a retry after a lost answer takes the event Google already made');
+ok(preg_match('/^[a-v0-9]{5,1024}$/', $evId) === 1 && $evId !== gcal_event_id('cs_rv_other'), 'the event id is one Google accepts, one per payment');
 
 // 11. her deletion counts from when she deleted it, also when the sync comes late; a skipped event is read again
 $slotS = (new DateTimeImmutable('+30 minutes'))->format(DATE_ATOM);
@@ -597,9 +597,9 @@ $FAKE = ['#GET .*/events\?#' => fn() => [200, ['items' => [
 db()->exec("UPDATE bookings SET updated_at = $late WHERE pay_id = 'cs_rv_busy'");
 sync_calendar($late);
 $d11 = booking_get('cs_rv_del');
-ok($d11['status'] === 'cancelled' && (float)$d11['hours_before'] > 0, 'open 11: deleted before the start counts as before, though the sync came after it (' . $d11['hours_before'] . ' h)');
-ok((int)state_get('calendar_sync') <= time() - 10, 'open 11: the next sync starts no later than the event it had to leave for later');
-ok(booking_get('cs_rv_busy')['slot'] === $at('+33 days'), 'open 11: and that event was left alone this time');
+ok($d11['status'] === 'cancelled' && (float)$d11['hours_before'] > 0, 'deleted before the start counts as before, though the sync came after it (' . $d11['hours_before'] . ' h)');
+ok((int)state_get('calendar_sync') <= time() - 10, 'the next sync starts no later than the event it had to leave for later');
+ok(booking_get('cs_rv_busy')['slot'] === $at('+33 days'), 'and that event was left alone this time');
 
 // 5. the safety net reads every page of Stripe's list; a failed list does not stop the other retries
 $pages = [];
@@ -608,13 +608,13 @@ $FAKE = ['#GET .*/checkout/sessions\?#' => function ($m, $u) use (&$pages) {
         return str_contains($u, 'starting_after=cs_p1_last') ? [200, ['data' => [['id' => 'cs_p2']], 'has_more' => false]]
             : [200, ['data' => [['id' => 'cs_p1'], ['id' => 'cs_p1_last']], 'has_more' => true]];
     }];
-ok(array_column(paid_sessions_recent(), 'id') === ['cs_p1', 'cs_p1_last', 'cs_p2'] && count($pages) === 2, 'open 5: both pages of the list are read');
+ok(array_column(paid_sessions_recent(), 'id') === ['cs_p1', 'cs_p1_last', 'cs_p2'] && count($pages) === 2, 'both pages of the list are read');
 db()->exec("UPDATE bookings SET stale_event = 'evStale' WHERE pay_id = 'cs_rv_can'");
 $FAKE = ['#GET .*/checkout/sessions\?#' => fn() => [500, ['error' => 'down']], '#DELETE .*/events/evStale#' => fn() => [204, []],
     '#GET .*/events\?#' => fn() => [200, ['items' => []]], '#POST .*/freeBusy#' => fn() => [200, ['calendars' => []]]];
 $threw = false;
 try { sweep(); } catch (RuntimeException $e) { $threw = str_contains($e->getMessage(), 'Stripe list failed'); }
-ok($threw && booking_get('cs_rv_can')['stale_event'] === null, 'open 5: Stripe down, the stale event is still deleted and the failure still reported');
+ok($threw && booking_get('cs_rv_can')['stale_event'] === null, 'Stripe down, the stale event is still deleted and the failure still reported');
 
 // 3. Stripe made the refund but the answer was lost; the retry is refused: the refund found on Stripe counts
 $add->execute(['cs_rv_lost', $at('+35 days'), 'osobne', 'booked', null, null, null, 0, 0]);
@@ -622,25 +622,25 @@ $FAKE = ['#GET .*/checkout/sessions/cs_rv_lost#' => fn() => [200, ['id' => 'cs_r
     '#POST .*/v1/refunds#' => fn() => [400, ['error' => ['message' => 'Keys for idempotent requests can only be used with the same parameters']]],
     '#GET .*/v1/refunds\?payment_intent=pi_lost#' => fn() => [200, ['data' => [['id' => 're_lost', 'status' => 'succeeded', 'amount' => 110000]]]]];
 $l3 = cancel_booking('cs_rv_lost', null, true);
-ok($l3['status'] === 'cancelled' && $l3['refund_id'] === 're_lost', 'open 3: a refund that went through is found and the booking cancelled');
+ok($l3['status'] === 'cancelled' && $l3['refund_id'] === 're_lost', 'a refund that went through is found and the booking cancelled');
 $add->execute(['cs_rv_lost2', $at('+36 days'), 'osobne', 'booked', null, null, null, 0, 0]);
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_lost2#' => fn() => [200, ['id' => 'cs_rv_lost2', 'payment_intent' => 'pi_lost2']],
     '#POST .*/v1/refunds#' => fn() => throw new RuntimeException('HTTP POST failed: timeout'),
     '#GET .*/v1/refunds\?payment_intent=pi_lost2#' => fn() => [200, ['data' => [['id' => 're_old', 'status' => 'failed']]]]];
-throws(fn() => cancel_booking('cs_rv_lost2', null, true), 502, 'open 3: no answer and no refund on Stripe (only a failed one): nothing is cancelled');
-ok(booking_get('cs_rv_lost2')['status'] === 'booked', 'open 3: the time stays booked');
+throws(fn() => cancel_booking('cs_rv_lost2', null, true), 502, 'no answer and no refund on Stripe (only a failed one): nothing is cancelled');
+ok(booking_get('cs_rv_lost2')['status'] === 'booked', 'the time stays booked');
 $keys = [];
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_lost2#' => fn() => [200, ['id' => 'cs_rv_lost2', 'payment_intent' => 'pi_lost2']],
     '#POST .*/v1/refunds#' => function ($m, $u, $b, $h) use (&$keys) { $keys[] = $b; return [200, ['id' => 're_ok', 'status' => 'pending']]; }];
 cancel_booking('cs_rv_lost2', new DateTimeImmutable('+1 hour'), true);
-ok(count($keys) === 1 && !preg_match('/\d+\+?h/', urldecode($keys[0])), 'open 3: the refund sends the same parameters at any hour (no hours in the reason)');
+ok(count($keys) === 1 && !preg_match('/\d+\+?h/', urldecode($keys[0])), 'the refund sends the same parameters at any hour (no hours in the reason)');
 
 // 13 + 18. an old payment with no booking is never brought back; an unmarked payment belongs to the lab ("khg")
 $old = ['id' => 'cs_rv_old', 'payment_status' => 'paid', 'created' => time() - 400 * 86400,
     'metadata' => ['den' => substr($at('+37 days'), 0, 10), 'cas' => '10:00', 'forma' => 'online', 'email' => 'a@b.cz', 'jmeno' => 'Jana Nováková', 'telefon' => '', 'kopie' => site_copy()]];
-ok(book_paid($old) === null && booking_get('cs_rv_old') === null, 'open 13: a year-old payment whose booking was deleted is not booked again');
+ok(book_paid($old) === null && booking_get('cs_rv_old') === null, 'a year-old payment whose booking was deleted is not booked again');
 $unmarked = $old; unset($unmarked['metadata']['kopie']); $unmarked['created'] = time(); $unmarked['id'] = 'cs_rv_unmarked';
-ok(session_copy($unmarked) === 'khg' && book_paid($unmarked) === null, 'open 18: an unmarked payment is the lab\'s, never booked by another copy');
+ok(session_copy($unmarked) === 'khg' && book_paid($unmarked) === null, 'an unmarked payment is the lab\'s, never booked by another copy');
 
 // 14 + 15. several PHP processes at once: a fresh deploy's new columns, and sign-ins with the right password
 $child = function (string $dir, string $code): array {
@@ -666,13 +666,13 @@ $o->exec('CREATE TABLE bookings (pay_id TEXT PRIMARY KEY, slot TEXT NOT NULL, fo
 $o->exec("INSERT INTO bookings (pay_id, slot, forma, status, created_at, updated_at) VALUES ('cs_old', '2026-01-01T10:00:00+01:00', 'online', 'booked', 0, 0)");
 $o = null;
 $r14 = $child($mig, 'db();');
-ok($r14 === array_fill(0, 6, 'OK'), 'open 14: six requests at once on an old database all start (' . implode(' | ', array_unique($r14)) . ')');
+ok($r14 === array_fill(0, 6, 'OK'), 'six requests at once on an old database all start (' . implode(' | ', array_unique($r14)) . ')');
 $o = new PDO("sqlite:$mig/booking.sqlite");
-ok((int)$o->query("SELECT owner_mailed FROM bookings WHERE pay_id = 'cs_old'")->fetchColumn() === 1, 'open 14: existing bookings count as announced, once');
+ok((int)$o->query("SELECT owner_mailed FROM bookings WHERE pay_id = 'cs_old'")->fetchColumn() === 1, 'existing bookings count as announced, once');
 $o = null;
 $r15 = $child($tmp, 'owner_login("spravne-heslo-42", "Chrome/1 Windows", "w" . getmypid());');
-ok($r15 === array_fill(0, 6, 'OK'), 'open 15: six sign-ins at once with the right password all go in (' . implode(' | ', array_unique($r15)) . ')');
-// --- 17 Nov review
+ok($r15 === array_fill(0, 6, 'OK'), 'six sign-ins at once with the right password all go in (' . implode(' | ', array_unique($r15)) . ')');
+// --- holds, refunds and moves under failure
 // 1. a slow "back from Stripe" release must not delete the newer hold that replaced it for the same time
 $slotH = $at('+41 days');
 db()->prepare('INSERT INTO holds (slot, pay_id, expires_at, who, browser, nonce) VALUES (?, ?, ?, ?, ?, ?)')->execute([$slotH, 'cs_hA', time() + 1800, 'whoH', 'brH', 'hA']);
@@ -683,7 +683,7 @@ $FAKE = ['#POST .*/checkout/sessions/cs_hA/expire#' => function () use ($slotH) 
     return [200, ['status' => 'expired']];
 }];
 release_browser_holds('brH', 'cs_hA');
-ok((bool)db()->query("SELECT 1 FROM holds WHERE pay_id = 'cs_hB'")->fetchColumn(), 'review 17/1: a slow release leaves the newer hold for the same time alone');
+ok((bool)db()->query("SELECT 1 FROM holds WHERE pay_id = 'cs_hB'")->fetchColumn(), 'a slow release leaves the newer hold for the same time alone');
 db()->exec("DELETE FROM holds WHERE who = 'whoH'");
 foreach (['a', 'b', 'c'] as $i => $x) db()->prepare('INSERT INTO holds (slot, pay_id, expires_at, who, browser, nonce) VALUES (?, ?, ?, ?, ?, ?)')
     ->execute([$at('+' . (42 + $i) . ' days'), 'cs_c' . $x, time() + 1800 + $i, 'whoC', 'brC', 'c' . $x]);
@@ -692,7 +692,7 @@ $FAKE = ['#POST .*/checkout/sessions/cs_ca/expire#' => function () {
     return [200, ['status' => 'expired']];
 }];
 cap_holds('whoC', time());
-ok((bool)db()->query("SELECT 1 FROM holds WHERE pay_id = 'cs_cnew'")->fetchColumn(), 'review 17/1: the visitor limit leaves a hold that was replaced meanwhile alone');
+ok((bool)db()->query("SELECT 1 FROM holds WHERE pay_id = 'cs_cnew'")->fetchColumn(), 'the visitor limit leaves a hold that was replaced meanwhile alone');
 db()->exec("DELETE FROM holds WHERE who = 'whoC'");
 
 // 3a. a partial refund she made in Stripe is never taken as the full one
@@ -700,11 +700,11 @@ $add->execute(['cs_rv_part', $at('+46 days'), 'osobne', 'booked', null, null, nu
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_part#' => fn() => [200, ['id' => 'cs_rv_part', 'payment_intent' => 'pi_part', 'amount_total' => 110000]],
     '#POST .*/v1/refunds#' => fn() => [400, ['error' => ['message' => 'Refund amount is greater than unrefunded amount on charge']]],
     '#GET .*/v1/refunds\?payment_intent=pi_part#' => fn() => [200, ['data' => [['id' => 're_part', 'status' => 'succeeded', 'amount' => 12000]]]]];
-throws(fn() => cancel_booking('cs_rv_part', null, true), 502, 'review 17/3a: a 120 Kč partial refund is not the refund of 1 100 Kč');
-ok(booking_get('cs_rv_part')['status'] === 'booked' && booking_get('cs_rv_part')['refund_id'] === null, 'review 17/3a: the booking stays, no refund recorded');
-throws(fn() => owner_cancel('cs_rv_part'), 502, 'review 17/3a: her cancel does not take the partial refund either');
+throws(fn() => cancel_booking('cs_rv_part', null, true), 502, 'a 120 Kč partial refund is not the refund of 1 100 Kč');
+ok(booking_get('cs_rv_part')['status'] === 'booked' && booking_get('cs_rv_part')['refund_id'] === null, 'the booking stays, no refund recorded');
+throws(fn() => owner_cancel('cs_rv_part'), 502, 'her cancel does not take the partial refund either');
 $FAKE['#GET .*/v1/refunds\?payment_intent=pi_part#'] = fn() => [200, ['data' => [['id' => 're_full', 'status' => 'pending', 'amount' => 110000]]]];
-ok(owner_cancel('cs_rv_part')['refund_id'] === 're_full', 'review 17/3a: a full refund found on Stripe still counts');
+ok(owner_cancel('cs_rv_part')['refund_id'] === 're_full', 'a full refund found on Stripe still counts');
 
 // 3c. two cancellations either side of 36 hours: the refund that went through stays on the record, the client is told
 $add->execute(['cs_rv_race', $at('+47 days'), 'osobne', 'booked', null, null, null, 0, 0]);
@@ -715,25 +715,25 @@ $FAKE = ['#GET .*/checkout/sessions/cs_rv_race#' => fn() => [200, ['id' => 'cs_r
         return [200, ['id' => 're_race', 'status' => 'pending']];
     }];
 $rc = cancel_booking('cs_rv_race', null, true);
-ok($rc['status'] === 'cancelled' && $rc['refund_id'] === 're_race' && $rc['refund_status'] === 'pending', 'review 17/3c: the refund made by the slower request is recorded');
-ok(str_contains((string)file_get_contents(cfg()['dir'] . '/booking.log'), 'REFUND_AFTER_CANCEL {"pay":"cs_rv_race"'), 'review 17/3c: and the client gets the refund e-mail');
+ok($rc['status'] === 'cancelled' && $rc['refund_id'] === 're_race' && $rc['refund_status'] === 'pending', 'the refund made by the slower request is recorded');
+ok(str_contains((string)file_get_contents(cfg()['dir'] . '/booking.log'), 'REFUND_AFTER_CANCEL {"pay":"cs_rv_race"'), 'and the client gets the refund e-mail');
 
 // 3b. the safety net asks Stripe about refunds still on their way: a failure reaches her without the webhook
 $add->execute(['cs_rv_chk', $at('+48 days'), 'osobne', 'cancelled', null, 're_chk', 'pending', 0, 0]);
-ok(in_array('cs_rv_chk', refunds_to_check(), true) && !in_array('cs_rv_lost', refunds_to_check(), true), 'review 17/3b: pending refunds are rechecked, finished ones are not');
+ok(in_array('cs_rv_chk', refunds_to_check(), true) && !in_array('cs_rv_lost', refunds_to_check(), true), 'pending refunds are rechecked, finished ones are not');
 $FAKE = ['#GET .*/checkout/sessions\?#' => fn() => [200, ['data' => [], 'has_more' => false]],
     '#GET .*/checkout/sessions/cs_rv_chk#' => fn() => [200, ['id' => 'cs_rv_chk', 'payment_intent' => 'pi_chk', 'amount_total' => 110000]],
     '#GET .*/v1/refunds\?#' => fn() => [200, ['data' => [['id' => 're_chk', 'payment_intent' => 'pi_chk', 'amount' => 110000, 'status' => 'failed']]]],
     '#GET .*/events\?#' => fn() => [200, ['items' => []]], '#POST .*/freeBusy#' => fn() => [200, ['calendars' => []]]];
 $sw = sweep();
-ok(booking_get('cs_rv_chk')['refund_status'] === 'failed' && in_array('cs_rv_chk', $sw['refund_failed'] ?? [], true), 'review 17/3b: a refund that failed is found by the safety net');
-ok((int)db()->query("SELECT COUNT(*) FROM mail_queue WHERE pay_id = 'cs_rv_chk'")->fetchColumn() === 0 && !in_array('cs_rv_chk', refunds_to_check(), true), 'review 17/3b: she got the e-mail, and it is not asked again');
+ok(booking_get('cs_rv_chk')['refund_status'] === 'failed' && in_array('cs_rv_chk', $sw['refund_failed'] ?? [], true), 'a refund that failed is found by the safety net');
+ok((int)db()->query("SELECT COUNT(*) FROM mail_queue WHERE pay_id = 'cs_rv_chk'")->fetchColumn() === 0 && !in_array('cs_rv_chk', refunds_to_check(), true), 'she got the e-mail, and it is not asked again');
 
 // 6. the safety net looks back 3 days, as long as Stripe retries a webhook
 $gte = null;
 $FAKE = ['#GET .*/checkout/sessions\?#' => function ($m, $u) use (&$gte) { parse_str((string)parse_url($u, PHP_URL_QUERY), $q); $gte = (int)$q['created']['gte']; return [200, ['data' => [], 'has_more' => false]]; }];
 paid_sessions_recent();
-ok($gte !== null && abs($gte - (time() - 7 * 86400)) < 10, 'review 17/6 + second list: payments of the last 7 days are looked for');
+ok($gte !== null && abs($gte - (time() - 7 * 86400)) < 10, 'payments of the last 7 days are looked for');
 
 // 2b. Google moved the event but its answer was lost: the booking keeps the new time
 $evPath = '/calendars/' . rawurlencode(cfg()['calendar']) . '/events/';
@@ -746,25 +746,25 @@ $moveCase = function (string $pay, string $evId, callable $patch, callable $get)
 };
 $newIso = fn(DateTimeImmutable $d) => ['start' => ['dateTime' => $d->format(DATE_ATOM)]];
 [$r, $bk, $new] = $moveCase('cs_mv_landed', 'evL', fn() => throw new RuntimeException('timeout'), fn() => [200, ['start' => ['dateTime' => (new DateTimeImmutable($at('+50 days')))->setTime(14, 0)->format(DATE_ATOM)]]]);
-ok(is_array($r) && $bk['slot'] === $new->format(DATE_ATOM) && $bk['lock_until'] === null, 'review 17/2b: Google moved it, its answer was lost: the booking keeps the new time');
+ok(is_array($r) && $bk['slot'] === $new->format(DATE_ATOM) && $bk['lock_until'] === null, 'Google moved it, its answer was lost: the booking keeps the new time');
 db()->exec("DELETE FROM bookings WHERE pay_id = 'cs_mv_landed'");
 [$r, $bk] = $moveCase('cs_mv_not', 'evN', fn() => [500, ['error' => 'x']], fn() => [200, ['start' => ['dateTime' => $at('+50 days')]]]);
-ok($r instanceof ClientError && $r->getCode() === 502 && $bk['slot'] === $at('+50 days'), 'review 17/2b: Google did not move it: back to the old time, as before');
+ok($r instanceof ClientError && $r->getCode() === 502 && $bk['slot'] === $at('+50 days'), 'Google did not move it: back to the old time, as before');
 db()->exec("DELETE FROM bookings WHERE pay_id = 'cs_mv_not'");
 [$r, $bk, $new] = $moveCase('cs_mv_sold', 'evS', function () use ($add, $at) {
     $add->execute(['cs_mv_other', $at('+50 days'), 'osobne', 'booked', 'evO', null, null, 0, 0]);   // someone paid for the old time meanwhile
     throw new RuntimeException('timeout');
 }, fn() => [503, ['error' => 'down']]);
-ok(is_array($r) && $bk['slot'] === $new->format(DATE_ATOM), 'review 17/2b: Google unreadable and the old time sold meanwhile: the booking never goes back onto it');
+ok(is_array($r) && $bk['slot'] === $new->format(DATE_ATOM), 'Google unreadable and the old time sold meanwhile: the booking never goes back onto it');
 
-// --- 17 Nov review, second round
+// --- more moves and refunds under failure
 // 1b. Google unreadable and someone is on Stripe's page for the old time: the move is kept, not rolled back onto it
 db()->exec("DELETE FROM bookings WHERE pay_id IN ('cs_mv_sold', 'cs_mv_other')");
 [$r, $bk, $new] = $moveCase('cs_mv_held', 'evH', function () use ($at) {
     db()->prepare('INSERT INTO holds (slot, pay_id, expires_at, who, browser, nonce) VALUES (?, ?, ?, ?, ?, ?)')->execute([$at('+50 days'), 'cs_paying', time() + 1800, 'whoP', 'brP', 'nP']);
     throw new RuntimeException('timeout');
 }, fn() => [503, ['error' => 'down']]);
-ok(is_array($r) && $bk['slot'] === $new->format(DATE_ATOM), 'review 17b/1b: Google unreadable and the old time being paid for: the move is kept');
+ok(is_array($r) && $bk['slot'] === $new->format(DATE_ATOM), 'Google unreadable and the old time being paid for: the move is kept');
 db()->exec("DELETE FROM holds WHERE who = 'whoP'"); db()->exec("DELETE FROM bookings WHERE pay_id = 'cs_mv_held'");
 
 // 5. her refunds in parts that together return the whole payment count as the refund
@@ -774,7 +774,7 @@ $FAKE = ['#GET .*/checkout/sessions/cs_rv_split#' => fn() => [200, ['id' => 'cs_
     '#GET .*/v1/refunds\?payment_intent=pi_split#' => fn() => [200, ['data' => [['id' => 're_s2', 'status' => 'succeeded', 'amount' => 50000],
         ['id' => 're_s1', 'status' => 'succeeded', 'amount' => 60000]]]]];
 $sp = cancel_booking('cs_rv_split', null, true);
-ok($sp['status'] === 'cancelled' && $sp['refund_id'] === 're_s2', 'review 17b/5: two refunds of 600 + 500 Kč count as the full refund');
+ok($sp['status'] === 'cancelled' && $sp['refund_id'] === 're_s2', 'two refunds of 600 + 500 Kč count as the full refund');
 
 // 2. a payment booked only after its session started is refunded, never confirmed
 $y = (new DateTimeImmutable('-1 day'))->setTime(10, 0);
@@ -784,23 +784,23 @@ $CALLS = [];
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_missed#' => fn() => [200, ['id' => 'cs_rv_missed', 'payment_intent' => 'pi_missed', 'amount_total' => 110000]],
     '#POST .*/v1/refunds#' => fn($m, $u, $b) => [200, ['id' => 're_missed', 'status' => 'pending', 'meta' => $b]]];
 $ms = book_paid($late);
-ok($ms['status'] === 'cancelled' && $ms['cancelled_by'] === 'missed' && $ms['refund_id'] === 're_missed' && !$ms['event_id'], 'review 17b/2: a session already past is refunded, not booked');
+ok($ms['status'] === 'cancelled' && $ms['cancelled_by'] === 'missed' && $ms['refund_id'] === 're_missed' && !$ms['event_id'], 'a session already past is refunded, not booked');
 ok(!array_filter($CALLS, fn($c) => str_contains($c, 'googleapis.com/calendar')) && (int)db()->query("SELECT COUNT(*) FROM mail_queue WHERE pay_id = 'cs_rv_missed'")->fetchColumn() === 0,
-    'review 17b/2: no calendar event; the client and she got their e-mails');
+    'no calendar event; the client and she got their e-mails');
 $cm = mail_client_double($ms, $y);
 $om = mail_owner_double($ms, $y, true);
-ok(str_contains($cm['subject'], 'se nedokončila') && str_contains($cm['text'], 'nezapsala včas') && str_contains($om['text'], 'až po začátku sezení'), 'review 17b/2: the e-mails say what happened');
+ok(str_contains($cm['subject'], 'se nedokončila') && str_contains($cm['text'], 'nezapsala včas') && str_contains($om['text'], 'až po začátku sezení'), 'the e-mails say what happened');
 $late2 = $late; $late2['id'] = 'cs_rv_missed2';
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_missed2#' => fn() => [200, ['id' => 'cs_rv_missed2', 'payment_intent' => 'pi_missed2', 'amount_total' => 110000]],
     '#POST .*/v1/refunds#' => fn() => [500, ['error' => ['message' => 'down']]], '#GET .*/v1/refunds\?#' => fn() => [200, ['data' => []]]];
-ok(book_paid($late2)['refund_id'] === null, 'review 17b/2: Stripe down: not refunded yet');
+ok(book_paid($late2)['refund_id'] === null, 'Stripe down: not refunded yet');
 $FAKE = ['#GET .*/checkout/sessions/cs_rv_missed2#' => fn() => [200, ['id' => 'cs_rv_missed2', 'payment_intent' => 'pi_missed2', 'amount_total' => 110000]],
     '#POST .*/v1/refunds#' => fn() => [200, ['id' => 're_missed2', 'status' => 'pending']],
     '#GET .*/checkout/sessions\?#' => fn() => [200, ['data' => [], 'has_more' => false]],
     '#GET .*/v1/refunds\?#' => fn() => [200, ['data' => []]],
     '#GET .*/events\?#' => fn() => [200, ['items' => []]], '#POST .*/freeBusy#' => fn() => [200, ['calendars' => []]]];
 $sw2 = sweep();
-ok(booking_get('cs_rv_missed2')['refund_id'] === 're_missed2' && in_array('cs_rv_missed2', $sw2['double_refunded'] ?? [], true), 'review 17b/2: the safety net refunds it later');
+ok(booking_get('cs_rv_missed2')['refund_id'] === 're_missed2' && in_array('cs_rv_missed2', $sw2['double_refunded'] ?? [], true), 'the safety net refunds it later');
 
 // 5a. the live site refuses Stripe test keys
 $lv = "$tmp/live";
@@ -808,21 +808,21 @@ mkdir($lv, 0700);
 foreach (['booking-secret', 'owner-password'] as $f) copy("$tmp/$f", "$lv/$f");
 file_put_contents("$lv/booking.env", "BOOKING_MODE=live\nSITE_URL=https://example.invalid\n");
 file_put_contents("$lv/stripe-test.env", "STRIPE_SECRET_KEY=sk_test_dummy\n");
-ok(in_array('Live mode refuses Stripe keys that are not live keys.', $child($lv, 'cfg();'), true), 'review 17/5a: live mode with a test key refuses to start');
+ok(in_array('Live mode refuses Stripe keys that are not live keys.', $child($lv, 'cfg();'), true), 'live mode with a test key refuses to start');
 file_put_contents("$lv/stripe-test.env", "STRIPE_SECRET_KEY=sk_live_dummy\n");
-ok($child($lv, 'cfg();')[0] === 'OK', 'review 17/5a: live mode with a live key starts');
+ok($child($lv, 'cfg();')[0] === 'OK', 'live mode with a live key starts');
 file_put_contents("$lv/booking.env", "BOOKING_MODE=live\n");
 ok(in_array('Live mode needs SITE_URL=https://… in booking.env.', $child($lv, 'cfg();'), true), 'run 16/2: live mode without SITE_URL refuses to start');
 file_put_contents("$lv/booking.env", "BOOKING_MODE=live\nSITE_URL=http://khgporadenstvi.cz\n");
 ok(in_array('Live mode needs SITE_URL=https://… in booking.env.', $child($lv, 'cfg();'), true), 'run 16/2: live mode refuses a plain http SITE_URL');
 
-// 16 Nov test run, 4: phone numbers in one shape
+// phone numbers in one shape
 foreach (['600000000', ' 600 000 000 ', '00420600000000', '420 600-000-000', '+420600000000', '+421 905 123 456'] as $in) {
     ok(in_array(phone_pretty($in), ['+420 600 000 000', '+421 905 123 456'], true), "run 16/4: phone '$in' -> " . phone_pretty($in));
 }
 ok(phone_pretty('+44 20 7946 0958') === '+44 20 7946 0958', 'run 16/4: a foreign number stays as typed');
 
-// 16 Nov test run, 1: the client is told when the therapist moved or cancelled the session
+// the client is told when the therapist moved or cancelled the session
 $tb = ['pay_id' => 'cs_run16', 'forma' => 'online', 'email' => 'k@example.com', 'meet' => 'https://meet.google.com/x', 'moves' => 1, 'name' => 'K'];
 $t0 = new DateTimeImmutable('2030-03-04 10:00', new DateTimeZone('Europe/Prague'));
 $t1 = $t0->modify('+1 day');
@@ -831,7 +831,7 @@ ok(!str_contains(mail_build($tb, $t1, 'u', $t0, true)['text'], 'přesunula'), 'r
 ok(str_contains(mail_client_cancelled($tb, $t0, false, true, true)['text'], 'Sezení zrušila ' . SENDER), 'run 16/1: her cancel names her');
 ok(!str_contains(mail_client_cancelled($tb, $t0, false, true)['text'], 'zrušila'), 'run 16/1: the client\'s own cancel does not');
 
-// --- review 17 Nov (another model's list): e-mails that must not get lost, sent twice, or retried for ever
+// --- e-mails that must not get lost, sent twice, or retried for ever
 $SENT = [];
 $smtpDown = function () { throw new RuntimeException('SMTP connect smtp-relay.gmail.com:587 failed: Connection timed out'); };
 $smtpOk = function (string $name, array $m) use (&$SENT) { $SENT[] = $name; };
@@ -949,7 +949,7 @@ ok(!in_array('cs_test_p2', db()->query("SELECT pay_id FROM holds WHERE who = 'wh
 db()->exec("DELETE FROM holds WHERE who = 'whoP'");
 unset($GLOBALS['SMTP_FAKE']);
 
-// --- 16 Nov (owner): the event and her e-mail like Google's booking pages
+// --- the event and her e-mail like Google's booking pages
 $gb = ['pay_id' => 'cs_g1', 'forma' => 'osobne', 'name' => 'Jana <b>Nováková</b>', 'email' => 'j@example.com', 'phone' => '+420 600 000 000',
     'note' => "Úzkosti\npřed zkouškami", 'slot' => '2030-03-04T10:00:00+01:00', 'event_id' => 'khgabc123', 'meet' => null, 'moves' => 0];
 ok(event_title($gb) === 'Terapie osobně (Jana <b>Nováková</b>)' && event_title(['forma' => 'online'] + $gb) === 'Terapie online (Jana <b>Nováková</b>)', 'google: event title "Terapie osobně (Jméno)"');
@@ -958,7 +958,7 @@ ok(str_contains($gd, '<b>Rezervoval(a)</b><br>Jana &lt;b&gt;Nováková&lt;/b&gt;
 ok(str_contains($gd, '<b>S čím přicházíte?</b><br>Úzkosti<br>před zkouškami') && str_contains($gd, "1\u{00A0}100,00\u{00A0}Kč") && str_contains($gd, 'zvoňte až v čase'), 'google: the note, the paid amount and the arrival note');
 ok(!str_contains(event_description(['forma' => 'online'] + $gb), 'zvoňte') && !str_contains($gd, 'cs_g1'), 'google: no arrival note online, no payment id in the text');
 $om2 = mail_owner_new($gb, prague($gb['slot']), 'https://x/?b=1');
-ok($om2['ics'] === null && !str_contains(mail_eml($om2), 'text/calendar'), 'her new-booking e-mail: no calendar file (Gmail offered a second copy, 17 Nov)');
+ok($om2['ics'] === null && !str_contains(mail_eml($om2), 'text/calendar'), 'her new-booking e-mail: no calendar file (Gmail would offer a second copy)');
 ok(str_contains($om2['text'], PLACE) && str_contains($om2['html'], h(PLACE)), 'google: her e-mail names the address in person');
 $om3 = mail_owner_new(['forma' => 'online', 'meet' => 'https://meet.google.com/abc-defg-hij'] + $gb, prague($gb['slot']), 'https://x/?b=1');
 ok(str_contains($om3['html'], 'href="https://meet.google.com/abc-defg-hij"') && str_contains($om3['html'], '>Připojit se přes Google Meet</a>') && !str_contains($om3['html'], 'background:#FBF8F3') && !str_contains($om3['html'], '<img') && str_contains($om3['text'], 'Google Meet: https://meet.google.com/abc-defg-hij'), 'google: her e-mail has the Meet link online, no page colour or image (dark mode)');
@@ -971,7 +971,7 @@ ok(($sentEv['colorId'] ?? '') === '4', 'google: in person in Flamingo (peach)');
 gcal_create(prague($gb['slot']), 't', 'd', true, 'j@example.com', 'cs_g2');
 ok(($sentEv['colorId'] ?? '') === '7', 'google: online in Peacock (blue)');
 
-// --- 17 Nov review, second list: Stripe is the truth about refunds
+// --- Stripe is the truth about refunds
 $SENT = [];
 $GLOBALS['SMTP_FAKE'] = $smtpOk;
 $queued = fn(string $pay) => db()->query("SELECT kind FROM mail_queue WHERE pay_id = " . db()->quote($pay))->fetchAll(PDO::FETCH_COLUMN);
@@ -1068,7 +1068,7 @@ ok(book_paid($fresh)['status'] === 'failed', 's3/2: a payment with no refund is 
 $FAKE = ['#POST .*/freeBusy#' => fn() => [500, []], '#GET .*/v1/refunds\?#' => fn() => [500, []]];
 ok(book_paid(['id' => 'cs_s3_fresh2', 'payment_intent' => 'pi_fresh2', 'metadata' => ['den' => substr($at('+49 days'), 0, 10)] + $old['metadata']] + $fresh)['status'] === 'failed',
     's3/2: Stripe not answering about refunds: not confirmed, it waits as not yet in the calendar');
-// 17 Nov retest, 1: refund lookup down, the payment was already refunded. Never confirmed; the retry finds the refund
+// refund lookup down, the payment was already refunded. Never confirmed; the retry finds the refund
 $CALLS = [];
 $FAKE = ['#GET .*/v1/refunds\?#' => fn() => [500, []]];
 $u1 = book_paid(['id' => 'cs_rt_unk', 'payment_intent' => 'pi_rt_unk', 'metadata' => ['den' => substr($at('+57 days'), 0, 10)] + $old['metadata']] + $fresh);
@@ -1087,7 +1087,7 @@ $FAKE = ['#GET .*/v1/refunds\?#' => fn() => [200, ['data' => []]],
     '#POST .*/freeBusy#' => fn() => [200, ['calendars' => array_fill_keys(array_merge(cfg()['busy_calendars'], [cfg()['calendar']]), ['busy' => []])]],
     '#POST .*/events\?#' => fn() => [200, ['id' => 'evRt', 'hangoutLink' => 'https://meet.google.com/rt']]];
 ok(finish_booking('cs_rt_unk2')['status'] === 'booked', 'retest 1: no refund found on the retry: booked and confirmed as usual');
-// 17 Nov retest, 3: stopped right after the payment was saved, before anything else. The booking is 'pending' with no
+// stopped right after the payment was saved, before anything else. The booking is 'pending' with no
 // event; the payment was refunded meanwhile. The safety net must ask Stripe before the event and the confirmation
 $addPi('cs_rt_int', '+60 days', 'pending', null, null, null);
 db()->prepare('UPDATE bookings SET updated_at = ? WHERE pay_id = ?')->execute([time() - 600, 'cs_rt_int']);
@@ -1113,7 +1113,7 @@ ok($i3c['status'] === 'failed' && $i3c['error'] === 'refund check: Stripe did no
     'retest 3: lookup down: saved as held in the same step as the payment');
 ok(!str_contains((string)file_get_contents(__DIR__ . '/../src/booking.php'), "booking_update(\$payId, ['status' => 'failed', 'error' => 'refund check: Stripe did not answer'])"),
     'retest 3: no separate step left that an interruption could skip');
-// 17 Nov retest, 2: Stripe makes the refund but its answer is lost. A second try with the same key gets it back
+// Stripe makes the refund but its answer is lost. A second try with the same key gets it back
 $addPi('cs_rt_lost', '+59 days', 'booked');
 $keys = [];
 $FAKE = ['#GET .*/checkout/sessions/cs_rt_lost#' => fn() => [200, ['id' => 'cs_rt_lost', 'payment_intent' => 'pi_cs_rt_lost', 'amount_total' => 110000]],
@@ -1214,7 +1214,7 @@ ok(str_contains($cf['subject'], 'nezapsala do kalendáře') && str_contains($cf[
 db()->exec("UPDATE bookings SET status = 'booked', event_id = 'evV' WHERE pay_id = 'cs_v_cal'");
 ok(queued_mail(booking_get('cs_v_cal'), 'owner_calendar_failed') === null, 'visible: once it is in the calendar, a late alert is not sent');
 
-// --- 17 Nov, owner's test of Google's booking pages: a client who declines the invitation in Google Calendar has
+// --- owner's test of Google's booking pages: a client who declines the invitation in Google Calendar has
 // cancelled. Here too: as from their link, the 36 hours counted from the decline
 state_set('mail_paused_until', '0');
 $decline = function (string $pay, string $ev, string $slot, array $more = []) use ($add, &$FAKE) {
@@ -1267,7 +1267,7 @@ $dp = booking_get('cs_dc_past');
 ok($dp['status'] === 'booked' && $sentOnce('cs_dc_past-declined') === 1, 'decline: after the session started, nothing is cancelled; she is told');
 
 
-// --- 17 Nov architecture review: three gaps
+// --- three gaps
 $inQueue = fn(string $name) => (int)db()->query('SELECT COUNT(*) FROM mail_queue WHERE name = ' . db()->quote($name))->fetchColumn();
 $GLOBALS['SMTP_FAKE'] = $smtpOk;
 // 1. a move still talking to Google: the safety net sends no confirmation of a time that may never become valid
@@ -1342,7 +1342,7 @@ forget_old();
 ok(booking_get('cs_ar_note2')['note'] === null, 'ar/5: an event that is gone: the booking forgets it');
 db()->exec("DELETE FROM bookings WHERE pay_id IN ('cs_ar_note', 'cs_ar_note2')");
 
-// 18 Nov, owner: her move page offers every hour 7–20 she may use, not only her free times
+// owner: her move page offers every hour 7–20 she may use, not only her free times
 $dayO = (new DateTimeImmutable('+12 days'))->format('Y-m-d');
 $tsO = fn(string $hm) => (new DateTimeImmutable("$dayO $hm", new DateTimeZone('Europe/Prague')))->format(DATE_ATOM);
 $add->execute(['cs_omt', $tsO('10:00'), 'online', 'booked', 'evOmt', null, null, time(), time()]);
@@ -1364,7 +1364,7 @@ ok(!array_filter($omt, fn($k, $t) => ($k === 'free') !== in_array($t, $freeO, tr
 db()->exec("DELETE FROM bookings WHERE pay_id IN ('cs_omt', 'cs_omt_other')");
 db()->exec("DELETE FROM holds WHERE who = 'whoO'");
 
-// --- daily upkeep: database backup, log trim, heartbeat (23 Nov architecture review)
+// --- daily upkeep: database backup, log trim, heartbeat
 $bdir = dirname(cfg()['db']) . '/backups';
 $dayAt = fn(string $d) => (new DateTimeImmutable("$d 00:10", new DateTimeZone('Europe/Prague')))->getTimestamp();
 $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/Prague')))->format('Y-m-d');

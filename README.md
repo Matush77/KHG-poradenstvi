@@ -63,6 +63,7 @@ Any static file server works for the pages; the booking needs PHP:
 python3 -m http.server 8000                              # pages only
 php -S 127.0.0.1:8830 -t . booking/router.php           # pages + booking API
 php booking/tests/run.php                               # booking tests (offline, dummy keys)
+phpstan analyse                                         # booking static analysis, level 5 (phpstan.neon; phar from github.com/phpstan/phpstan/releases)
 ```
 
 ## What I'd do differently

@@ -90,7 +90,7 @@ try {
         $paid = ($s['payment_status'] ?? '') === 'paid';
         $b = $paid ? book_paid($s) : null;
         // the client's own details only for a payment made on this copy, and only what the page fills back in
-        // (review 17 Nov: the lab and the test site share one Stripe test account)
+        // (the lab and the test site share one Stripe test account)
         $meta = session_copy($s) === site_copy() ? array_intersect_key($s['metadata'] ?? [], array_flip(['den', 'cas', 'forma', 'email', 'telefon', 'jmeno'])) : [];
         out(200, ['status' => $s['status'] ?? null, 'paid' => $paid, 'meta' => (object)$meta, 'id' => $s['id'],
             'email' => $b['email'] ?? null,                                                   // also the one typed on Stripe's page
@@ -123,8 +123,8 @@ try {
             $b = book_paid($s);
             log_line('WEBHOOK', ['type' => $type, 'pay' => $id, 'status' => $b['status'] ?? (session_copy($s) !== site_copy() ? 'other copy' : 'unpaid')]);
         } elseif (in_array($type, ['refund.created', 'refund.failed', 'refund.updated', 'charge.refund.updated'], true) && str_starts_with($id, 're_')) {
-            // a refund that fails days later (16 Nov review: this was ignored), or one she made in her Stripe dashboard
-            // (17 Nov review, second list); 5xx makes Stripe retry
+            // a refund that fails days later (this was ignored), or one she made in her Stripe dashboard
+            //; 5xx makes Stripe retry
             try { $b = refund_changed($id); } catch (Throwable $e) { out(500, ['error' => 'stripe']); }
             log_line('WEBHOOK', ['type' => $type, 'refund' => $id, 'status' => $b['refund_status'] ?? 'not ours']);
         } elseif ($type === 'charge.refunded' && str_starts_with($id, 'ch_')) {
@@ -145,7 +145,7 @@ try {
 
     if ($method === 'GET' && in_array($route, ['booking', 'email'], true)) {
         // the owner's e-mail carries her management link: its preview needs her token, not the client's
-        // (16 Nov review: a client's own link gave them a working owner link in lab mode)
+        // (a client's own link gave them a working owner link in lab mode)
         $ownerMail = $route === 'email' && ($_GET['kind'] ?? '') === 'owner';
         $payId = ($ownerMail ? 'owner_signed' : 'signed')((string)($_GET['b'] ?? ''), (string)($_GET['t'] ?? ''));
         $b = booking_get($payId);
@@ -171,7 +171,7 @@ try {
     if ($method === 'POST' && $route === 'cancel') {
         $j = body_json();
         $b = cancel_booking(signed((string)($j['b'] ?? ''), (string)($j['t'] ?? '')), null, ($j['refund'] ?? null) === true);
-        // already: it was cancelled before this click, nothing was sent now (review 17 Nov: the page said "sent");
+        // already: it was cancelled before this click, nothing was sent now (the page said "sent");
         // mailed missing only when a second click raced the first, whose e-mail is on its way
         out(200, ['cancelled' => true, 'refund' => $b['refund_id'] ? ['id' => $b['refund_id'], 'status' => $b['refund_status']] : null,
             'hours_before' => $b['hours_before'], 'mailed' => $b['mailed'] ?? true, 'already' => $b['already'] ?? false,

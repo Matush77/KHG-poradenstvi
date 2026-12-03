@@ -71,7 +71,7 @@ function gcal_busy(DateTimeImmutable $start, DateTimeImmutable $end): array
 /* The session as an event. Online: Meet link, the client as a guest who can't invite or see others. No Google e-mails.
    Its own reminder, a phone notification 10 minutes before (as her Google booking page sessions had), whatever the calendar's defaults.
    The event id comes from the payment: if Google made the event but its answer was lost, the retry gets "already
-   exists" instead of making a second event (16 Nov review: two events, only the second one known). */
+   exists" instead of making a second event (two events, only the second one known). */
 function gcal_event_id(string $payId): string
 {
     // Google allows the letters a-v and digits, 5-1024 characters; hex fits
@@ -88,7 +88,7 @@ function gcal_create(DateTimeImmutable $start, string $summary, string $descript
         'reminders' => ['useDefault' => false, 'overrides' => [['method' => 'popup', 'minutes' => 10]]],
         // the payment, for looking it up; not shown (it used to stand in the description)
         'extendedProperties' => ['private' => ['platba' => $payId]]];
-    // her calendar tells the formats apart by colour, as with Google's booking pages (owner, 18 Nov): the API offers
+    // her calendar tells the formats apart by colour, as with Google's booking pages (owner's choice): the API offers
     // only the 11 classic event colours; 7 Peacock (blue) online, 4 Flamingo (peach) in person
     $ev['colorId'] = $online ? '7' : '4';
     if (!$online) $ev['location'] = PLACE;

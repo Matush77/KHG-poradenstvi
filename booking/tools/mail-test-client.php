@@ -13,7 +13,7 @@ require __DIR__ . '/../src/booking.php';
 if (!lab()) exit("Lab only.\n");
 $c = cfg();
 if ($c['smtp']['pass'] === '') exit("SMTP_PASS is empty in {$c['dir']}/smtp.env\n");
-$args = array_slice($argv, 1);
+$args = array_slice($_SERVER['argv'], 1);
 $forma = in_array('--osobne', $args, true) ? 'osobne' : 'online';
 $only = [];
 foreach ($args as $a) if (str_starts_with($a, '--only=')) $only = explode(',', substr($a, 7));

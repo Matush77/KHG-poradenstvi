@@ -6,7 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/smtp.php';
 
 const PLACE = 'Vítkovická 3299/3a, 702 00 Ostrava';
-// route to her Google Business Profile, not to a bare address (owner, 14 Nov): the profile's name plus the
+// route to her Google Business Profile, not to a bare address (owner's choice): the profile's name plus the
 // address resolves to the business pin in Google Maps
 const NAVIGATE = 'https://www.google.com/maps/dir/?api=1&destination=Mgr.+Krist%C3%BDna+Hricikov%C3%A1+Glattov%C3%A1%2C+V%C3%ADtkovick%C3%A1+3299%2F3a%2C+Ostrava';
 const PHONE = '+420 605 990 980';
@@ -66,7 +66,7 @@ function ics_fold(string $line): string
 
 /* The calendar file's UID. The same as the Google event's iCalUID (an event made with our own id gets
    '<id>@google.com'), so a client on Google Calendar, who has the event already as its guest, does not get a
-   second copy from the file (owner, 18 Nov: two events in Gmail). Bookings made before this change keep the old
+   second copy from the file (owner: two events in Gmail). Bookings made before this change keep the old
    UID, so a later move or cancel file still matches the copy they saved. */
 function ics_uid(array $b, DateTimeImmutable $start): string
 {
@@ -87,8 +87,8 @@ function ics_text(string $s): string
    and iOS load them, Gmail and Outlook use the metric-matched fallbacks (Georgia, the system sans).
    The brand is the coral heart, loaded from the site (BRAND_IMG, like Stripe's or Google's e-mails do), and the name
    and role as real text: Gmail's dark mode lightens text but not images, so a name drawn into the image went navy
-   on black (owner's phone, 14 Nov). Until 23 Nov the heart travelled inside the e-mail (cid); Gmail then listed it
-   as an attachment "srdce.png", also in the calendar event it makes from the .ics. A client that blocks web images
+   on black. Not inside the e-mail (cid): Gmail lists that as an attachment "srdce.png", also in the calendar
+   event it makes from the .ics. A client that blocks web images
    (Outlook) shows the text brand without the heart; nothing else depends on it.
    No greetings or sign-offs; the footer carries her name and contacts. */
 // sent e-mails point here for good: keep this file at this address (a new heart gets a new file name)
@@ -100,7 +100,7 @@ const MAIL_SERIF = "Fraunces,Georgia,'Times New Roman',serif";
 function mail_tint(array $b): string { return ($b['forma'] ?? '') === 'osobne' ? '#F6E6DC' : '#E8EFF4'; }
 
 /* Buttons per the theme guide: pill, 56 px, 18 px / 600, full column width. Coral for booking and the client's Meet button
-   (owner, 14 Nov); every other action is navy, solid for the main one and outlined for the rest. */
+   (owner's choice); every other action is navy, solid for the main one and outlined for the rest. */
 function mail_btn(string $label, string $url, string $kind = 'navy'): string
 {
     $look = ['coral' => 'background:#E8927C;border:1.5px solid #E8927C;color:#163A55',
@@ -151,7 +151,7 @@ function mail_page(string $subject, string $title, string $panel, array $blocks,
         . $panel . '</div>'
         . '<div style="padding:0 4px">' . implode('', array_map($p, array_filter([...$blocks, $footNote ? mail_muted(h($footNote)) : ''])))
         // footer in three short rows that fit one line each even where an app shows it at body size (Seznam):
-        // name, then phone and web, then the e-mail (owner, 14 Nov)
+        // name, then phone and web, then the e-mail (owner's choice)
         . (!$foot ? '' : '<div style="margin-top:40px;padding-top:16px;border-top:1px solid rgba(22,58,85,.14);color:#5E6E7C;font-size:15px;line-height:1.7">'
         . '<span style="color:#163A55;font-weight:600">' . SENDER . '</span><br>'
         . mail_foot_row(['<a href="' . PHONE_HREF . '" style="color:#5E6E7C">' . PHONE . '</a>',
@@ -172,7 +172,7 @@ function price_kc(): string { return number_format(cfg()['price'] / 100, 0, ',',
 function session_meta(array $b): string { return ($b['forma'] !== 'osobne' ? 'Online' : 'Osobně') . ' · 50 minut · ' . price_kc(); }
 
 /* The session inside the format card: when (card heading), what (slate), and (when $action) where to go:
-   the Meet button (coral, owner 14 Nov) or the address. */
+   the Meet button (coral, owner's choice) or the address. */
 function session_panel(array $b, DateTimeImmutable $start, bool $action, ?string $dayTitle = null): string
 {
     $online = $b['forma'] !== 'osobne';
@@ -183,7 +183,7 @@ function session_panel(array $b, DateTimeImmutable $start, bool $action, ?string
     if (!$action) return $html;
     $meet = (string)($b['meet'] ?? '');
     return $html . ($online
-        // no link yet (Google still making it): never a button that leads nowhere (16 Nov review)
+        // no link yet (Google still making it): never a button that leads nowhere
         ? ($meet !== '' ? '<div style="margin-top:24px">' . mail_btn('Připojit se k videohovoru', $meet, 'coral') . '</div>'
             : '<div style="margin-top:16px">' . mail_muted(h(MEET_LATER)) . '</div>')
         // the address is our own link to the same route, plain-looking: left as text, Gmail and Seznam linked it
@@ -220,7 +220,7 @@ function mail_build(array $b, DateTimeImmutable $start, string $cancelUrl, ?Date
     $email = (string)($b['email'] ?? '');
     $subject = ($old ? 'Změna termínu: sezení ' : 'Potvrzení: sezení ') . cz_at($start);
     $title = $old ? 'Změna termínu' : 'Potvrzení rezervace';
-    // who moved it (16 Nov test run): a client who did not move it must not wonder why the time changed
+    // who moved it: a client who did not move it must not wonder why the time changed
     $oldTxt = $old ? ($byClient ? '' : 'Termín přesunula ' . SENDER . '. ') . 'Původní termín ' . cz_at($old) . ' už neplatí.' : '';
     // the amount from the config, never from the browser; on a move nothing new is paid, so only the confirmation
     $paid = $old ? '' : 'Platba ' . price_kc() . ' byla přijata.';
@@ -233,7 +233,7 @@ function mail_build(array $b, DateTimeImmutable $start, string $cancelUrl, ?Date
         $rule, $linkLabel . ': ' . $cancelUrl, ...($terms ? ['', 'Obchodní podmínky: ' . $terms] : []), ...text_foot()]);
     $html = mail_page($subject, $title, session_panel($b, $start, true), [
         $old ? h($oldTxt) : '',
-        // the paid amount stands out (owner, 14 Nov): navy like the panel, the amount in 600 like the session time
+        // the paid amount stands out (owner's choice): navy like the panel, the amount in 600 like the session time
         $paid ? '<span style="color:#163A55">Platba <b style="font-weight:600">' . h(price_kc()) . '</b> byla přijata.</span>' : '',
         h($rule) . '<br>' . mail_link($linkLabel, $cancelUrl),
         $terms ? mail_muted('Rezervace se řídí ' . mail_link('obchodními podmínkami', $terms) . '.') : '',
@@ -261,7 +261,7 @@ function mail_build(array $b, DateTimeImmutable $start, string $cancelUrl, ?Date
 /* '10 h' under two days, else '3 dny' / '32 dní' */
 function cz_ahead(float $hours): string
 {
-    if ($hours < 48) return max(0, (int)floor($hours)) . ' h';   // 35.96 h reads 35, never 36 (17 Nov review, second list)
+    if ($hours < 48) return max(0, (int)floor($hours)) . ' h';   // 35.96 h reads 35, never 36
     $d = (int)round($hours / 24);
     return $d . ($d < 5 ? ' dny' : ' dní');
 }
@@ -272,22 +272,22 @@ function cz_short(DateTimeImmutable $d): string
     return ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'][(int)$d->format('w')] . ' ' . $d->format('j. n.') . ' v ' . hm($d);
 }
 
-/* ---- Kristýna's own e-mails: plain on purpose (owner, 17 Nov: they serve a function, and she reads them in dark mode).
+/* ---- Kristýna's own e-mails: plain on purpose (owner: they serve a function, and she reads them in dark mode).
    No colours at all, no background, no image, no web fonts: the text, links and borders take the mail app's own
    theme, so Gmail, Apple Mail and Seznam show them right in light and in dark without inverting anything we set.
-   Hierarchy by size and weight only; text 15 px (owner, 17 Nov: a bit smaller), buttons stay 17 px. The one fixed colour is the button border, a mid grey that shows on white and
+   Hierarchy by size and weight only; text 15 px (owner: a bit smaller), buttons stay 17 px. The one fixed colour is the button border, a mid grey that shows on white and
    on black. Facts first (when, who, where), then what happened, then the actions as large tap targets. */
 const OWNER_FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-/* Filled for the action the e-mail is about (owner, 17 Nov: highlight them): Meet in deep coral, the rest in blue 500, both
+/* Filled for the action the e-mail is about (owner: highlight them): Meet in deep coral, the rest in blue 500, both
    with white text. Both are mid-tones, so a button shows on white and on
    black, and an app that inverts colours (Gmail on iPhone) still keeps text and ground apart. The second action
    (refund) is outlined, so the eye and a thumb land on the first one. */
 function owner_btn(string $label, string $url, string $kind = 'fill'): string
 {
     // the colour sits on a table cell (bgcolor too), not on the link: Gmail dropped a link's background and left
-    // white text on white (17 Nov test). Text on a filled button is white: Gmail's dark mode turned navy text light
-    // on the coral (17 Nov, owner's phone), white it leaves alone. So the coral is a deeper one, 4.5:1 with white.
+    // white text on white. Text on a filled button is white: Gmail's dark mode turned navy text light
+    // on the coral (owner's phone), white it leaves alone. So the coral is a deeper one, 4.5:1 with white.
     [$bg, $fg] = ['fill' => ['#2D5A7B', '#FFFFFF'], 'meet' => ['#B85C44', '#FFFFFF'], 'outline' => ['', '']][$kind];
     $cell = $bg ? ' bgcolor="' . $bg . '" style="background-color:' . $bg . ';border:2px solid ' . $bg . ';border-radius:10px"'
         : ' style="border:2px solid #8C8C8C;border-radius:10px"';
@@ -304,7 +304,7 @@ function owner_page(string $subject, string $title, string $top, array $blocks):
     $p = fn(string $x) => '<div style="margin:0 0 18px">' . $x . '</div>';
     return '<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>' . h($subject) . '</title></head>'
-                // the type sits on the wrapper: Gmail drops the body's style (its 13 px default took over, 17 Nov)
+                // the type sits on the wrapper: Gmail drops the body's style (its 13 px default takes over)
         . '<body style="margin:0;padding:0">'
         . '<div style="max-width:560px;margin:0 auto;padding:16px 16px 24px;font-family:' . OWNER_FONT . ';font-size:15px;line-height:1.5">'
         . '<h1 style="margin:0 0 14px;font-size:21px;line-height:1.25;font-weight:700">' . h($title) . '</h1>'
@@ -364,17 +364,17 @@ function event_description(array $b): string
 }
 
 /* To the owner, for every new booking: who, when, what they wrote, and the two buttons.
-   No calendar file (17 Nov e2e test): the session is already in her calendar, and Gmail offered "Přidat do Kalendáře",
+   No calendar file: the session is already in her calendar, and Gmail offered "Přidat do Kalendáře",
    which would add a second copy that no move or cancellation ever updates. */
 function mail_owner_new(array $b, DateTimeImmutable $start, string $ownerUrl): array
 {
     $online = $b['forma'] !== 'osobne';
-    // worded like Google's booking pages (owner, 16 Nov), so her inbox filters and habits keep working
+    // worded like Google's booking pages (owner's choice), so her inbox filters and habits keep working
     $subject = 'Schůzka byla rezervována: Terapie ' . ($online ? 'online' : 'osobně') . ' (' . ($b['name'] ?: 'klient') . ') ' . cz_at($start);
     $note = trim((string)($b['note'] ?? ''));
     $buttons = ['Přesunout termín' => $ownerUrl . '&akce=presunout', 'Zrušit a vrátit peníze' => $ownerUrl . '&akce=zrusit'];
     [$panel, $panelTxt] = owner_panel($b, $start);
-    // where the session is (owner, 16 Nov): the Meet link or the address, as Google's e-mail has "Lokalita"
+    // where the session is (owner's choice): the Meet link or the address, as Google's e-mail has "Lokalita"
     $meet = (string)($b['meet'] ?? '');
     $where = $online ? ($meet !== '' ? owner_btn('Připojit se přes Google Meet', $meet, 'meet') : '')
         : h(PLACE) . '<br><a href="' . h(NAVIGATE) . '">Navigovat</a>';
@@ -398,7 +398,7 @@ function mail_owner_new(array $b, DateTimeImmutable $start, string $ownerUrl): a
 }
 
 /* To the owner when the client cancelled: from their link, or ($calendar) by declining the invitation in their Google
-   Calendar. No refund button (owner, 14 Nov). Subject worded like Google's cancellation e-mail, as the new-booking one. */
+   Calendar. No refund button (owner's choice). Subject worded like Google's cancellation e-mail, as the new-booking one. */
 function mail_owner_cancelled(array $b, DateTimeImmutable $start, string $ownerUrl, bool $calendar = false): array
 {
     $ahead = cz_ahead((float)$b['hours_before']);
@@ -413,7 +413,7 @@ function mail_owner_cancelled(array $b, DateTimeImmutable $start, string $ownerU
 /* To the owner when Stripe refused a refund (at once or later): the client was told the money comes back. */
 function mail_owner_refund_failed(array $b, DateTimeImmutable $start, string $ownerUrl): array
 {
-    // what Stripe says (17 Nov review, second list: a part failed, the refund vanished, it waits for an action)
+    // what Stripe says (a part failed, the refund vanished, it waits for an action)
     $what = match ($b['refund_status']) {
         'partial' => 'Ve Stripe se z 1 100 Kč vrátila jen část, zbytek se klientovi nevrátil.',
         'missing' => 'Vrácení 1 100 Kč ve Stripe není, peníze se klientovi nevracejí.',
@@ -426,7 +426,7 @@ function mail_owner_refund_failed(array $b, DateTimeImmutable $start, string $ow
 }
 
 /* To the owner when Stripe shows the payment refunded although the site did not refund it (her Stripe dashboard):
-   the session still booked, or a payment that was refunded before the site booked it (17 Nov review, second list). */
+   the session still booked, or a payment that was refunded before the site booked it. */
 function mail_owner_refund_found(array $b, DateTimeImmutable $start, string $ownerUrl): array
 {
     if ($b['status'] !== 'booked') {
@@ -484,7 +484,7 @@ function mail_owner_moved(array $b, DateTimeImmutable $start, DateTimeImmutable 
 {
     $n = (int)($b['client_moves'] ?? 1);
     return owner_mail($b, $start, 'Přesunuto klientem: ' . ($b['name'] ?: 'klient') . ' · ' . cz_short($start), 'Přesunuto klientem',
-        array_values(array_filter(['Původně ' . cz_at($old) . '. Původní čas je zase volný.', $n > 1 ? "Už je to $n. přesun od klienta." : ''])),
+        array_filter(['Původně ' . cz_at($old) . '. Původní čas je zase volný.', $n > 1 ? "Už je to $n. přesun od klienta." : '']),
         ['Otevřít rezervaci' => $ownerUrl]);
 }
 
@@ -532,7 +532,7 @@ function mail_reminder(array $b, DateTimeImmutable $start, string $kind, ?int $n
         $title = 'Připomínka';                                       // the panel right under it says when
     }
     $panelDay = $dayWord ? ucfirst_utf8($dayWord) : null;
-    // the cancel link only while free cancelling is still possible (owner, 14 Nov: none under 36 hours); the
+    // the cancel link only while free cancelling is still possible (owner: none under 36 hours); the
     // day-before reminder goes out 24 hours ahead, so with today's settings it never has one
     $hoursLeft = ($start->getTimestamp() - $today->getTimestamp()) / 3600;
     $cancel = $kind === 'day' && $hoursLeft >= cfg()['free_cancel_hours'] ? cancel_url($b['pay_id']) : '';
@@ -542,7 +542,7 @@ function mail_reminder(array $b, DateTimeImmutable $start, string $kind, ?int $n
     return ['subject' => $subject, 'text' => $text, 'html' => $html, 'ics' => null, 'to' => (string)($b['email'] ?? '')];
 }
 
-/* The client's saved copy of the session goes away (17 Nov e2e test: it stayed in their calendar after a
+/* The client's saved copy of the session goes away (it stayed in their calendar after a
    cancellation). Same UID as the confirmation's file, SEQUENCE one past the last move; ORGANIZER because RFC 5546
    needs it for CANCEL. */
 function client_ics_cancel(array $b, DateTimeImmutable $start): string
@@ -564,14 +564,14 @@ function client_ics_cancel(array $b, DateTimeImmutable $start): string
 /* To the client when the owner cancels (full refund), or refunds a session the client cancelled late. */
 /* $refunded false only when the client cancelled late themself (no refund): the money line says so instead.
    $delayed: the refund was started but Stripe refused it (she is told separately and sorts it out): the e-mail
-   neither promises the money nor says it is not coming back (review 17 Nov). */
+   neither promises the money nor says it is not coming back. */
 function mail_client_cancelled(array $b, DateTimeImmutable $start, bool $refundOnly, bool $refunded = true, bool $byOwner = false, bool $delayed = false): array
 {
     $book = site() . cfg()['booking_page'];
     $subject = $refundOnly ? 'Vrácení platby za sezení ' . cz_at($start) : 'Zrušené sezení ' . cz_at($start);
-    // passive, no "I" or "you" (owner, 14 Nov): one sentence about the money, the same in both
+    // passive, no "I" or "you" (owner's choice): one sentence about the money, the same in both
     $title = $refundOnly ? 'Vrácení platby' : 'Zrušení sezení';
-    // she cancelled (16 Nov test run: her page promised "Klient dostane e-mail, že sezení rušíš", the e-mail did not say so)
+    // she cancelled (her page promised "Klient dostane e-mail, že sezení rušíš", the e-mail did not say so)
     $who = $byOwner ? 'Sezení zrušila ' . SENDER . '.' : '';
     $money = $delayed ? 'Vrácení platby se zdrželo a řeší se. Jakmile bude vyřízené, přijde další e-mail.'
         : ($refunded ? 'Částka bude vrácena na kartu použitou k platbě, obvykle do 5–10 pracovních dnů.'
@@ -663,7 +663,7 @@ function mail_send(string $name, array $m): void
     try {
         $fake ? $fake($name, $m) : smtp_send($c['smtp'], FROM_MAIL, $m['to'], mail_eml($m));
     } catch (RuntimeException $e) {
-        // the server asks to wait (a sending limit, or Google's "try again later"; 16 Nov: the cron retried every
+        // the server asks to wait (a sending limit, or Google's "try again later"; the cron retried every
         // 5 minutes for two days and the limit never cleared): stop talking to it for a while, the safety net
         // sends what is waiting afterwards. Such a refusal is never taken as a refusal for good.
         if ($minutes = smtp_backoff($e->getMessage())) {
@@ -680,7 +680,7 @@ function mail_send(string $name, array $m): void
    or 0 when sending is allowed.
    smtp_backoff: how long to wait after this error, 0 for none. A limit (Google: "550 5.4.5 Daily SMTP relay limit
    exceeded", the old mailbox: "550 ... daily limit") waits an hour; Google's "come back later" answers (421, 454,
-   4.7.x, e.g. "454 4.7.0 Too many login attempts") a quarter of an hour (review 17 Nov: the 454 had no "limit" in
+   4.7.x, e.g. "454 4.7.0 Too many login attempts") a quarter of an hour (the 454 had no "limit" in
    it and was retried every run). A wrong password or a refused address is not a reason to wait. */
 const MAIL_PAUSE_MINUTES = 60, MAIL_BACKOFF_MINUTES = 15;
 function smtp_backoff(string $error): int

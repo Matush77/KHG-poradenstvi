@@ -64,7 +64,7 @@ function cut(string $s, int $chars): string
     return trim($m[0]);
 }
 
-/* One way of writing a Czech or Slovak number, so she can read and dial it (16 Nov test run: "600000000" was kept as typed):
+/* One way of writing a Czech or Slovak number, so she can read and dial it ("600000000" was kept as typed):
    "600000000", "600 000 000", "00420600000000", "420 600-000-000" all become "+420 600 000 000". Other numbers stay as typed. */
 function phone_pretty(string $phone): string
 {
@@ -144,7 +144,7 @@ function expire_hold(array $h, string $failMsg): bool
 }
 
 /* A hold whose request is still asking Stripe for the payment page (no Stripe id yet). Nobody else may end it:
-   that request would hand out a payment page for a time it no longer holds (16 Nov review: two tabs of one
+   that request would hand out a payment page for a time it no longer holds (two tabs of one
    browser both got a page for the same time). After a minute without a Stripe id the request is dead. */
 const HOLD_CREATING_SECONDS = 60;
 function hold_creating(array $h, ?int $now = null): bool
@@ -168,7 +168,7 @@ function release_own_hold(?string $browser, string $slot): void
     if (!expire_hold($h, 'Platbu se teď nepodařilo obnovit. Zkuste to prosím za chvíli.')) {
         throw new ClientError('Tenhle termín už máte zaplacený. Potvrzení přijde e-mailem.', 409);
     }
-    // only this hold: a newer one for the same time (another tab) is not this request's to end (17 Nov review)
+    // only this hold: a newer one for the same time (another tab) is not this request's to end
     db()->prepare('DELETE FROM holds WHERE slot = ? AND browser = ? AND pay_id IS ?')->execute([$slot, $browser, $h['pay_id']]);
     log_line('HOLD_RELEASED', ['slot' => $slot, 'pay' => $h['pay_id'], 'why' => 'same browser again']);
 }
@@ -176,7 +176,7 @@ function release_own_hold(?string $browser, string $slot): void
 /* The client came back from Stripe's page to ours without paying (Stripe's back arrow or the phone's back button):
    that tab's Stripe page is ended, so its time is free for everyone at once instead of after Stripe's 30 minutes.
    $pay is the Stripe page the tab opened; another tab of the same browser may still be paying on its own page
-   (16 Nov: going back in one tab ended the other's). Without $pay (a page opened before this change) every open
+   (going back in one tab ended the other's). Without $pay (a page opened before this change) every open
    Stripe page of this browser goes, as before. A page already paid keeps its hold (the booking is on its way);
    one still being created (no Stripe id yet) is left alone. Returns the times freed. */
 function holds_to_release(?string $browser, ?string $pay = null): array
@@ -197,7 +197,7 @@ function release_browser_holds(?string $browser, ?string $pay = null): array
         } catch (ClientError $e) {
             continue;   // Stripe unreachable: the hold simply runs out as before
         }
-        // only the hold of the Stripe page just ended (17 Nov review: a slow release deleted the newer hold that
+        // only the hold of the Stripe page just ended (a slow release deleted the newer hold that
         // replaced it for the same time, and two Stripe pages for one time could both be paid)
         db()->prepare('DELETE FROM holds WHERE slot = ? AND browser = ? AND pay_id = ?')->execute([$h['slot'], $browser, $h['pay_id']]);
         log_line('HOLD_RELEASED', ['slot' => $h['slot'], 'pay' => $h['pay_id'], 'why' => 'back from Stripe']);
@@ -226,7 +226,7 @@ function cap_holds(string $who, int $now): void
 
 /* The hold's payment is under way at the client's bank (3-D Secure) or being processed. The visitor limit counts
    by IP, and phones on mobile data share one: a 4th payment from the same address must not end a stranger's payment
-   in the middle of its bank confirmation (review 17 Nov). Unknown (Stripe not answering): not under way. */
+   in the middle of its bank confirmation. Unknown (Stripe not answering): not under way. */
 function hold_paying(array $h): bool
 {
     if (!$h['pay_id']) return false;
@@ -309,7 +309,7 @@ function book_paid(array $s): ?array
     if (session_copy($s) !== site_copy()) return null;
     $payId = $s['id'];
     // a payment older than the last webhook retry and the safety net's day, with no booking: a booking deleted under
-    // the keep-for-3-years rule. Never brought back from an old link (16 Nov review: name, e-mail and a fresh
+    // the keep-for-3-years rule. Never brought back from an old link (name, e-mail and a fresh
     // confirmation came back). Stripe retries a webhook for 3 days; a week leaves room.
     if (isset($s['created']) && (int)$s['created'] < time() - BOOK_PAID_MAX_AGE_DAYS * 86400 && !booking_get($payId)) {
         log_line('OLD_PAYMENT_NOT_BOOKED', ['pay' => $payId]);
@@ -323,17 +323,17 @@ function book_paid(array $s): ?array
     }
     $start = slot_start($meta['den'], $meta['cas']);
     // the session has already started: the payment was booked too late (webhook and safety net both down for a day
-    // or more). Never confirmed; refunded like a double payment, both told (17 Nov review: a confirmation for a
+    // or more). Never confirmed; refunded like a double payment, both told (a confirmation for a
     // session in the past, which no refund path would then accept)
     $past = $start->getTimestamp() <= time();
     $pi = payment_intent_id($s);
     $amount = (int)($s['amount_total'] ?? 0);
     // she may have refunded it in her Stripe dashboard before the site booked it (webhook late or lost). Such a payment
-    // is never confirmed (17 Nov review, second list). Asked for every new booking, however fresh the payment (third
+    // is never confirmed. Asked for every new booking, however fresh the payment (third
     // list: a refund within 10 minutes was confirmed): one Stripe call, only when a booking is made.
     // Stripe not answering: not confirmed yet either. It waits as a paid booking not in the calendar ('failed': the time
     // is held, the page says it is being processed) and the safety net asks again before the event and the confirmation
-    // (17 Nov retest: with the lookup down a refunded payment was confirmed, and recovery left it booked)
+    // (with the lookup down a refunded payment was confirmed, and recovery left it booked)
     $refund = null;
     $unchecked = false;
     if ($pi && !booking_get($payId)) {
@@ -353,7 +353,7 @@ function book_paid(array $s): ?array
         $n = $pdo->prepare('SELECT note FROM notes WHERE pay_id = ?');
         $n->execute([$payId]);
         // the refund check that got no answer is saved with the booking, in the same step: an interruption right after
-        // must not leave a plain 'pending' (17 Nov retest, 3)
+        // must not leave a plain 'pending'
         $pdo->prepare('INSERT INTO bookings (pay_id, slot, forma, email, phone, name, note, status, cancelled_by, owner_mailed,
             payment_intent, amount, refund_id, refund_status, error, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([$payId, $start->format(DATE_ATOM), $meta['forma'],
@@ -391,7 +391,7 @@ function refund_double(string $payId): array
     } catch (Throwable $e) {
         log_line('DOUBLE_REFUND_FAILED', ['pay' => $payId, 'error' => $e->getMessage()]);
         // the safety net keeps trying; after half an hour she hears once that no booking was made and the money has
-        // not gone back (17 Nov, every payment must end visible: a card Stripe can't refund was retried silently for ever)
+        // not gone back (every payment must end visible: a card Stripe can't refund was retried silently for ever)
         if ((int)booking_get($payId)['created_at'] < time() - STUCK_ALERT_MINUTES * 60) mail_once($payId . '-double-failed', $payId, 'owner_double_failed');
         return booking_get($payId);
     }
@@ -417,7 +417,7 @@ function mail_once(string $name, string $payId, string $kind): void
     mail_queued($name, $payId, $kind);
 }
 
-/* --- e-mails that must arrive (16 Nov review: a failed cancellation e-mail was only logged). Each is written down
+/* --- e-mails that must arrive (a failed cancellation e-mail was only logged). Each is written down
    first, sent, and crossed off when it went; the safety net sends whatever is left. Rebuilt from the booking when
    sent, so a retry says what is true then. */
 /* A kind may carry one value after a "|" (the old time of a move, the e-mail that did not arrive).
@@ -428,7 +428,7 @@ function queued_mail(array $b, string $kind): ?array
     $start = prague($b['slot']);
     $url = owner_url($b['pay_id']);
     $refunded = $b['refund_id'] !== null && !refund_failed($b);
-    // the refund Stripe refused since (review 17 Nov: an e-mail that went late still promised the money)
+    // the refund Stripe refused since (an e-mail that went late still promised the money)
     $delayed = refund_failed($b);
     return match ($kind) {
         'owner_cancelled' => mail_owner_cancelled($b, $start, $url, $arg === 'calendar'),
@@ -459,7 +459,7 @@ function mail_queued(string $name, string $payId, string $kind): bool
     return mail_queue_send($name, $payId, $kind);
 }
 
-/* One sender per e-mail (review 17 Nov: the cron and a web request, or two cron runs, could both send the same one).
+/* One sender per e-mail (the cron and a web request, or two cron runs, could both send the same one).
    Whoever marks it first sends it; the mark is cleared when the try ends, and one left by a request that died
    is taken over after MAIL_CLAIM_SECONDS (longer than the slowest SMTP conversation). $table, $key, $col and
    $cond are fixed strings from this file, never input. */
@@ -475,8 +475,8 @@ function mail_unclaim(string $table, string $key, string $col, string $id): void
     db()->prepare("UPDATE $table SET $col = NULL WHERE $key = ?")->execute([$id]);
 }
 
-/* Retrying ends when the server refused the e-mail for good (a dead address), or after this long (review 17 Nov:
-   such an e-mail was retried every 5 minutes for ever). She is told when a client's e-mail did not arrive. */
+/* Retrying ends when the server refused the e-mail for good (a dead address), or after this long
+   (else such an e-mail is retried every 5 minutes for ever). She is told when a client's e-mail did not arrive. */
 const MAIL_GIVE_UP_DAYS = 3;
 function mail_gave_up(string $payId, string $what, string $to, string $error): void
 {
@@ -532,7 +532,7 @@ function booking_mail(string $payId, string $name, array $m, bool $owner): bool
     return true;
 }
 
-/* --- the Meet link. Google may answer "being created" (16 Nov review): the confirmation then waits for the link
+/* --- the Meet link. Google may answer "being created": the confirmation then waits for the link
    instead of carrying a dead button. */
 const MEET_WAIT_MINUTES = 30;   // after this the confirmation goes without the link; the reminders carry it
 function with_meet(array $b): array
@@ -559,7 +559,7 @@ function finish_booking(string $payId, bool $refundChecked = false): array
     $online = $b['forma'] !== 'osobne';
     if (!$b['event_id'] && $start->getTimestamp() <= time() && in_array($b['status'], ['pending', 'failed'], true)) {
         // Google was down until after the session's start: no event and no confirmation for a time that has passed,
-        // the payment goes back as with a payment booked too late (17 Nov review, second list)
+        // the payment goes back as with a payment booked too late
         $s = db()->prepare("UPDATE bookings SET status = 'cancelled', cancelled_by = 'missed', owner_mailed = 1, updated_at = ?
             WHERE pay_id = ? AND status IN ('pending', 'failed') AND event_id IS NULL");
         $s->execute([time(), $payId]);
@@ -569,8 +569,8 @@ function finish_booking(string $payId, bool $refundChecked = false): array
     }
     if (!$b['event_id'] && !$refundChecked && in_array($b['status'], ['pending', 'failed'], true)) {
         // before a late event and confirmation: the money may have gone back meanwhile (her dashboard), and the first
-        // try may not have been able to ask (book_paid with Stripe down, or stopped before it could finish: 17 Nov
-        // retest, 3, a 'pending' booking was confirmed unchecked). Not known: it waits for the next run, held, as 'failed'
+        // try may not have been able to ask (book_paid with Stripe down, or stopped before it could finish, which
+        // left a 'pending' booking to be confirmed unchecked). Not known: it waits for the next run, held, as 'failed'
         try {
             [$pi, $amount] = booking_payment($b);
             $full = refunds_of($pi, $amount)['full'];
@@ -594,7 +594,7 @@ function finish_booking(string $payId, bool $refundChecked = false): array
     try {
         if (!$b['event_id']) {
             $clash = (bool)gcal_busy($start, $start->modify('+50 minutes'));
-            // worded like the events of Google's booking pages (owner, 16 Nov): "Terapie osobně (Jméno)", who booked,
+            // worded like the events of Google's booking pages (owner's choice): "Terapie osobně (Jméno)", who booked,
             // what they wrote, the amount; the client is a guest in both formats, as there
             $title = (lab() ? 'TEST · ' : '') . event_title($b);
             $ev = gcal_create($start, $title, event_description($b), $online, $b['email'] ?: null, $payId);
@@ -608,7 +608,9 @@ function finish_booking(string $payId, bool $refundChecked = false): array
             $b = booking_get($payId);
         }
     } catch (Throwable $e) {
-        booking_update($payId, ['status' => $b['event_id'] ? 'booked' : 'failed', 'error' => substr($e->getMessage(), 0, 500)]);
+        // the stored row, not $b: the event may already be saved when a later step throws
+        $now = booking_get($payId);
+        booking_update($payId, ['status' => ($now['event_id'] ?? null) ? 'booked' : 'failed', 'error' => substr($e->getMessage(), 0, 500)]);
         log_line('BOOKING_ERROR', ['pay' => $payId, 'error' => $e->getMessage()]);
         return booking_get($payId);
     }
@@ -627,14 +629,14 @@ function finish_booking(string $payId, bool $refundChecked = false): array
 
 /* Client cancels from the e-mail link. 36+ hours before: full refund. Later: no refund. Always: the slot frees up.
    $expectRefund: the page told the client the money comes back. If the 36 hours ran out while they were reading it,
-   nothing is cancelled (16 Nov test: a click at 35:59 cancelled without the promised refund). */
+   nothing is cancelled (a click at 35:59 cancelled without the promised refund). */
 /* $via 'calendar': the client declined or deleted the invitation in their Google Calendar. Google's own booking
-   pages treat that as a cancellation (owner's test, 17 Nov), so it is one here too, with the same 36-hour rule. */
+   pages treat that as a cancellation (owner's test), so it is one here too, with the same 36-hour rule. */
 function cancel_booking(string $payId, ?DateTimeImmutable $now = null, bool $expectRefund = false, string $via = 'link'): array
 {
     $b = booking_get($payId);
     if (!$b) throw new ClientError('Rezervace nenalezena.', 404);
-    if ($b['status'] === 'cancelled') return $b + ['already' => true, 'mailed' => false];   // nothing sent now (review 17 Nov)
+    if ($b['status'] === 'cancelled') return $b + ['already' => true, 'mailed' => false];   // nothing sent now
     if ($b['status'] !== 'booked') throw new ClientError('Rezervace se ještě zpracovává. Stačí to zkusit za pár minut, případně zavolat na ' . PHONE . '.', 409);
     if (moving($b)) throw new ClientError('Termín se právě mění. Stačí to zkusit za chvíli.', 409);
     $now ??= new DateTimeImmutable();
@@ -643,11 +645,11 @@ function cancel_booking(string $payId, ?DateTimeImmutable $now = null, bool $exp
     if ($expectRefund && $hours < cfg()['free_cancel_hours']) {
         throw new ClientError('Mezitím uplynula lhůta 36 hodin, platba by se už nevrátila. Termín zůstává, nic se nezměnilo.', 409);
     }
-    // two decimals: 35.96 hours is never shown or kept as "36" (17 Nov review, second list)
+    // two decimals: 35.96 hours is never shown or kept as "36"
     $fields = ['cancelled_by' => 'client', 'hours_before' => round($hours, 2)];
     if ($hours < cfg()['free_cancel_hours']) {
         // an earlier click just before the 36 hours ran out may have been refunded by Stripe with its answer lost:
-        // that cancellation is finished (with the money) instead of a new one without it (17 Nov review, second list)
+        // that cancellation is finished (with the money) instead of a new one without it
         try { $r = refund_reconcile($payId); } catch (Throwable $e) { $r = null; log_line('REFUND_CHECK_FAILED', ['pay' => $payId, 'error' => $e->getMessage()]); }
         if ($r && $r['status'] === 'cancelled') return cancel_answer($payId);
     } else {
@@ -660,7 +662,7 @@ function cancel_booking(string $payId, ?DateTimeImmutable $now = null, bool $exp
             if (($done = booking_get($payId)) && $done['status'] === 'cancelled') return cancel_answer($payId);
             log_line('REFUND_FAILED', ['pay' => $payId, 'code' => $code, 'status' => $r['status'] ?? null, 'error' => $r['error']['message'] ?? null]);
             if (refund_unknown($code) && empty($r['checked'])) {
-                // no answer from Stripe: the refund may have gone through. Never "failed" then (17 Nov retest: the client was
+                // no answer from Stripe: the refund may have gone through. Never "failed" then (the client was
                 // told it failed, then recovery cancelled it with the money back). The same key never refunds twice, and the
                 // safety net finishes a refund Stripe did make (refund_reconcile: cancelled, the client gets the e-mail)
                 throw new ClientError('Platební brána teď neodpověděla, nevíme jistě, jestli se vrácení provedlo. Pokud ano, do pár minut přijde e-mail o zrušení. Pokud ne, stačí to zkusit znovu, peníze se vrátí jen jednou.', 503);
@@ -675,7 +677,7 @@ function cancel_booking(string $payId, ?DateTimeImmutable $now = null, bool $exp
     if (!cancel_record($payId, $fields, $mails)) {
         // the other request cancelled first. If it did so without a refund (it came after the 36 hours, this one just
         // before) but this one's refund went through, the money is on its way back: the booking says so and the client
-        // gets the refund e-mail (17 Nov review: the refund vanished from the record)
+        // gets the refund e-mail (the refund vanished from the record)
         if (isset($fields['refund_id'])) {
             $r = db()->prepare('UPDATE bookings SET refund_id = ?, refund_status = ?, updated_at = ? WHERE pay_id = ? AND refund_id IS NULL');
             $r->execute([$fields['refund_id'], $fields['refund_status'], time(), $payId]);
@@ -689,12 +691,12 @@ function cancel_booking(string $payId, ?DateTimeImmutable $now = null, bool $exp
     log_line('CANCELLED', ['pay' => $payId, 'hours' => $fields['hours_before'], 'refund' => $fields['refund_id'] ?? null]);
     refund_watch($payId);
     mail_queued($payId . '-cancelled', $payId, 'owner_cancelled' . ($via === 'calendar' ? '|calendar' : ''));
-    // the client gets it in writing too (owner, 14 Nov): refunded or not. 'mailed': the page says it was sent only if it was
+    // the client gets it in writing too (owner's choice): refunded or not. 'mailed': the page says it was sent only if it was
     $mailed = booking_get($payId)['email'] ? mail_queued($payId . '-client-cancelled', $payId, 'client_cancelled') : false;
     return booking_get($payId) + ['mailed' => $mailed];
 }
 
-/* For a click that came second: whether the client's cancellation e-mail has gone (17 Nov review, second list: the
+/* For a click that came second: whether the client's cancellation e-mail has gone (the
    page said "sent" while it was still waiting). The first click may still be sending it: then "it follows". */
 function cancel_answer(string $payId): array
 {
@@ -706,11 +708,11 @@ function cancel_answer(string $payId): array
     return $b + ['mailed' => $b['email'] && !$waiting];
 }
 
-/* Marks a booked session cancelled, with its refund, in one write (17 Nov review, second list: a request that died
+/* Marks a booked session cancelled, with its refund, in one write (a request that died
    between two writes left a cancellation without its refund). The event is written down as stale in the same write,
    so the safety net deletes it even if this request dies before Google answers. False: it was no longer booked.
    $mails (name => kind): the e-mails this cancellation owes, queued in the same transaction, so a request that dies
-   afterwards (in the Google call, say) still leaves them for the safety net (17 Nov review: the cancellation was
+   afterwards (in the Google call, say) still leaves them for the safety net (the cancellation was
    saved, its e-mails were not, and nobody heard). The caller still calls mail_queued() to try them at once. */
 function cancel_record(string $payId, array $fields, array $mails = []): bool
 {
@@ -731,7 +733,7 @@ function cancel_record(string $payId, array $fields, array $mails = []): bool
 }
 
 /* Deletes the event of a booking already marked cancelled. If Google fails, the event is written down and the
-   safety net deletes it later (16 Nov review: a stale event kept blocking the freed time). */
+   safety net deletes it later (a stale event kept blocking the freed time). */
 function event_gone(string $payId, string $eventId): void
 {
     try {
@@ -744,7 +746,7 @@ function event_gone(string $payId, string $eventId): void
 }
 
 /* Stripe's refund states: pending and succeeded are on their way; failed and canceled mean no money goes back
-   (16 Nov review: a refund id alone was taken as success). */
+   (a refund id alone was taken as success). */
 function refund_alive(array $r): bool
 {
     return !empty($r['id']) && !in_array($r['status'] ?? '', ['failed', 'canceled'], true);
@@ -752,7 +754,7 @@ function refund_alive(array $r): bool
 
 /* A recorded refund whose money is not on its way: Stripe refused or cancelled it, it waits for an action in Stripe
    (requires_action), only part of the payment went back (partial), or Stripe has no such refund (missing).
-   The last three: 17 Nov review, second list. */
+   The last three: second list. */
 const REFUND_NOT_BACK = ['failed', 'canceled', 'requires_action', 'partial', 'missing'];
 function refund_failed(array $b): bool
 {
@@ -789,13 +791,13 @@ function refund_changed(string $refundId): ?array
             }
         }
         // never "done" while the comparison is missing: the webhook answers 5xx and Stripe sends the event again
-        // (for up to 3 days). A 200 here lost it for good (17 Nov review, third list: an older refund failing later
+        // (for up to 3 days). A 200 here lost it for good (an older refund failing later
         // stayed "refunded", out of the safety net's 7 days)
         throw $e;
     }
 }
 
-/* --- Stripe is the truth about refunds (17 Nov review, second list). The site records the refunds it makes, but money
+/* --- Stripe is the truth about refunds. The site records the refunds it makes, but money
    also goes back in other ways: she refunds in her Stripe dashboard, a refund's answer is lost, a refund succeeds and
    fails days later with the webhook lost, or she returns a payment in parts. All refunds of the payment are added up
    and the booking follows the sum. */
@@ -913,10 +915,10 @@ function moving(array $b, ?int $now = null): bool
 }
 
 /* One full refund. The idempotency key makes a double click, two tabs or her phone and laptop refund only once, as
-   long as every try sends the same parameters (16 Nov review: the hours in the reason changed between tries, Stripe
+   long as every try sends the same parameters (the hours in the reason changed between tries, Stripe
    refused the retry, and a refund that had gone through was reported as failed).
    $amount: what the client paid (the session's amount_total), so a refund found on Stripe counts only if it is the
-   whole payment (17 Nov review: an earlier partial refund from her Stripe dashboard was taken as the full one). */
+   whole payment (an earlier partial refund from her Stripe dashboard was taken as the full one). */
 function stripe_refund(string $paymentIntent, int $amount, string $why, string $key, ?string $failed = null): array
 {
     $send = fn() => stripe('POST', 'refunds', ['payment_intent' => $paymentIntent, 'reason' => 'requested_by_customer',
@@ -934,7 +936,7 @@ function stripe_refund(string $paymentIntent, int $amount, string $why, string $
     }
     if (refund_unknown($code)) {
         // no answer (or Stripe's own error): once more with the same key. Stripe gives back the refund it made, or makes
-        // it now; never a second one (17 Nov retest: a refund whose answer was lost was reported as failed)
+        // it now; never a second one (a refund whose answer was lost was reported as failed)
         sleep(1);
         try { [$code, $r] = $send(); } catch (RuntimeException $e) { [$code, $r] = [0, ['error' => ['message' => $e->getMessage()]]]; }
     }
@@ -947,7 +949,7 @@ function stripe_refund(string $paymentIntent, int $amount, string $why, string $
         return [$code, $r];
     }
     // the whole payment back, in one refund or in several (she may have refunded it in parts in her Stripe dashboard;
-    // 17 Nov review, second round): the newest one stands for them. Stripe lists newest first.
+    // second round): the newest one stands for them. Stripe lists newest first.
     $alive = array_values(array_filter($lc === 200 ? ($list['data'] ?? []) : [], fn($x) => ($x['id'] ?? '') !== $failed && refund_alive($x)));
     $total = array_sum(array_map(fn($x) => (int)($x['amount'] ?? 0), $alive));
     if ($amount > 0 && $alive && $total >= $amount) {
@@ -991,20 +993,20 @@ function owner_cancel(string $payId, ?DateTimeImmutable $now = null): array
     if (!$b) throw new ClientError('Rezervace nenalezena.', 404);
     $failed = refund_failed($b) ? $b['refund_id'] : null;            // Stripe refused the refund before: she may try again
     // refunded already, but the session is still booked (she refunded it in her Stripe dashboard): only cancelled now,
-    // never refunded twice (17 Nov review, second list)
+    // never refunded twice
     $paidBack = $b['refund_id'] && !$failed;
     if ($paidBack && $b['status'] !== 'booked') return $b + ['already' => true, 'mailed' => false];   // nothing more to do
     if (in_array($b['status'], ['pending', 'failed'], true)) throw new ClientError('Rezervace se ještě zpracovává. Zkus to prosím za pár minut.', 409);
     if (moving($b)) throw new ClientError('Termín se právě přesouvá. Zkus to prosím za chvíli.', 409);
     $refundOnly = $b['status'] === 'cancelled';
     $now ??= new DateTimeImmutable();
-    // owner, 16 Nov: once the session has taken place, the money is not returned
+    // owner: once the session has taken place, the money is not returned
     // (also an event she deleted from her calendar only after it started)
     if (!$refundOnly ? prague($b['slot']) <= $now : ($b['hours_before'] !== null && (float)$b['hours_before'] <= 0)) {
         throw new ClientError('Sezení už proběhlo, platba se nevrací.', 409);
     }
     $fields = $paidBack ? [] : refund_full($payId, $refundOnly ? 'vraceno terapeutkou po zruseni' : 'zruseno terapeutkou', $failed);
-    // the refund and the cancellation in one write (17 Nov review, second list); only one of two clicks gets it
+    // the refund and the cancellation in one write; only one of two clicks gets it
     $setRefund = function () use ($payId, $fields, $failed): bool {
         $s = db()->prepare('UPDATE bookings SET refund_id = ?, refund_status = ?, updated_at = ? WHERE pay_id = ? AND refund_id IS ?');
         $s->execute([$fields['refund_id'], $fields['refund_status'], time(), $payId, $failed]);
@@ -1031,10 +1033,10 @@ function owner_cancel(string $payId, ?DateTimeImmutable $now = null): array
 
 /* A move to another free time of the same format. The calendar event (and its Meet link) moves with it;
    the client gets "Změna termínu" with a new .ics. No new payment, the client's link stays the same.
-   The client (decision 14 Nov): only to a free time, as often as they like, but only while a free
+   The client (owner's decision): only to a free time, as often as they like, but only while a free
    cancel is still possible (36+ hours before the time booked now); later it is a cancellation. She gets
    an e-mail every time, with the count, so a client who keeps postponing stands out.
-   The owner (16 Nov): her hours are the baseline, not a limit. Any whole hour OWNER_MOVE_FIRST..LAST within the
+   The owner: her hours are the baseline, not a limit. Any whole hour OWNER_MOVE_FIRST..LAST within the
    booking window, outside her hours too (as a drag in Google Calendar can), but never onto another session
    (any format, within an hour either side) or a time someone is paying for right now. */
 function move_booking(string $payId, string $den, string $cas, string $by, ?DateTimeImmutable $now = null): array
@@ -1073,8 +1075,8 @@ function move_booking(string $payId, string $den, string $cas, string $by, ?Date
         foreach ($o->fetchAll(PDO::FETCH_COLUMN) as $other) {
             if (abs(prague($other)->getTimestamp() - $at) < 3600) throw new ClientError($taken, 409);
         }
-        // only from the time this request read, and only when no other move is talking to Google (16 Nov review:
-        // two moves at once left Google on one time and the booking on another). The lock covers the Google call.
+        // only from the time this request read, and only when no other move is talking to Google (two
+        // moves at once could leave Google on one time and the booking on another). The lock covers the Google call.
         $u = $pdo->prepare("UPDATE bookings SET slot = ?, moves = moves + 1, client_moves = client_moves + ?, mail_sent = 0, clash = 0, reminded = 0, moved_at = ?, updated_at = ?, lock_until = ?
             WHERE pay_id = ? AND slot = ? AND status = 'booked' AND (lock_until IS NULL OR lock_until < ?)");
         $u->execute([$slot, $client ? 1 : 0, time(), time(), time() + 60, $payId, $b['slot'], time()]);
@@ -1122,15 +1124,15 @@ function moved_mails(array $b, DateTimeImmutable $old, string $by): array
     $b = with_meet($b);
     // if this fails, the safety net sends a normal confirmation of the new time
     if ($b['email'] && !$b['mail_dead']) booking_mail($payId, $payId . '-move-' . $b['moves'], mail_build($b, $new, cancel_url($payId), $old, $by === 'client'), false);
-    // queued, so a failure is retried (review 17 Nov: it was lost)
+    // queued, so a failure is retried (it was lost)
     if ($by === 'client') mail_queued($payId . '-moved-' . $b['moves'], $payId, 'owner_moved|' . $old->format(DATE_ATOM));
     return booking_get($payId);
 }
 
-/* Google answered a move with an error (or not at all): did the event move anyway? (17 Nov review: Google moved it,
+/* Google answered a move with an error (or not at all): did the event move anyway? (Google moved it,
    its answer was lost, and the booking went back to the old time after someone else had paid for that time.)
    Google's own event decides. If Google can't be read either: the old time already booked, or being paid for, by
-   someone else means it was free in her calendar, so the event did move (17 Nov review, second round: a payment
+   someone else means it was free in her calendar, so the event did move (a payment
    still on Stripe's page was not counted); otherwise it is taken as not moved, and if it did move after all, the
    calendar sync moves the booking to it within a minute. */
 function move_landed(string $payId, array $b, DateTimeImmutable $new): bool
@@ -1147,7 +1149,7 @@ function move_landed(string $payId, array $b, DateTimeImmutable $new): bool
     }
 }
 
-const OWNER_MOVE_FIRST = 7;    // her moves from the hours page: 7:00 ... 20:00 (owner, 16 Nov)
+const OWNER_MOVE_FIRST = 7;    // her moves from the hours page: 7:00 ... 20:00 (owner's choice)
 const OWNER_MOVE_LAST = 20;
 
 function owner_move(string $payId, string $den, string $cas, ?DateTimeImmutable $now = null): array
@@ -1155,7 +1157,7 @@ function owner_move(string $payId, string $den, string $cas, ?DateTimeImmutable 
     return move_booking($payId, $den, $cas, 'owner', $now);
 }
 
-/* Her move page (owner, 18 Nov: "she should be able to choose times outside her hours too"): every time
+/* Her move page (owner: "she should be able to choose times outside her hours too"): every time
    owner_move() accepts, not only her free times. Per day, in order: time => 'free' (in her hours and free),
    'out' (outside her hours) or 'busy' (another event in her Google Calendar then: she decides). Times next to
    another session (an hour either side, as owner_move() refuses) and times someone is paying for are left out. */
@@ -1205,7 +1207,7 @@ function client_move(string $payId, string $den, string $cas, ?DateTimeImmutable
    - she deleted it: the booking is cancelled (time free again), no refund yet; she gets an e-mail with
      a button to refund and tell the client;
    - the client declined (or deleted) the invitation in their own Google Calendar: cancelled as from their link,
-     like Google's booking pages do (owner's test, 17 Nov): refunded 36+ hours ahead, not later, both told.
+     like Google's booking pages do (owner's test): refunded 36+ hours ahead, not later, both told.
      Where that cannot be done (the session started, Stripe refused the refund) she gets "Klient odmítl pozvánku"
      with the refund button instead. */
 function sync_calendar(?int $now = null): array
@@ -1223,7 +1225,7 @@ function sync_calendar(?int $now = null): array
         if (!$b) continue;                                            // not ours, or already cancelled through the site
         if ($b['updated_at'] > $now - 30 || moving($b, $now)) {
             // the site is changing it right now; the next run looks again, even if that run comes late
-            // (16 Nov review: an event left for later could fall behind the cursor and never be read again)
+            // (an event left for later could fall behind the cursor and never be read again)
             $next = min($next, (int)(strtotime((string)($ev['updated'] ?? '')) ?: $now - 60));
             continue;
         }
@@ -1231,7 +1233,7 @@ function sync_calendar(?int $now = null): array
         $old = prague($b['slot']);
         if (($ev['status'] ?? '') === 'cancelled') {
             // when she deleted it (Google's time of the change), not when this run noticed: a run that comes late,
-            // after the session's start, must not block her refund (16 Nov review)
+            // after the session's start, must not block her refund
             $deleted = min($now, (int)(strtotime((string)($ev['updated'] ?? '')) ?: $now));
             db_tx(function (PDO $pdo) use ($payId, $old, $deleted) {   // the cancellation and its e-mail in one write
                 booking_update($payId, ['status' => 'cancelled', 'cancelled_by' => 'calendar',
@@ -1240,15 +1242,15 @@ function sync_calendar(?int $now = null): array
                     ->execute([$payId . '-deleted', $payId, 'owner_deleted', time()]);
             });
             log_line('DELETED_IN_CALENDAR', ['pay' => $payId]);
-            // queued (review 17 Nov: when this one e-mail failed, a paid client was left cancelled, unrefunded and untold)
+            // queued (when this one e-mail failed, a paid client was left cancelled, unrefunded and untold)
             mail_queued($payId . '-deleted', $payId, 'owner_deleted');
             $done['deleted'][] = $payId;
             continue;
         }
         $start = isset($ev['start']['dateTime']) ? (new DateTimeImmutable($ev['start']['dateTime']))->setTimezone(new DateTimeZone('Europe/Prague')) : null;
         if ($start && $start->getTimestamp() !== $old->getTimestamp()) {
-            // her calendar decides, so the move stands; onto another session it is flagged on both (17 Nov review:
-            // two sessions at one time and no warning anywhere). The management page shows the warning.
+            // her calendar decides, so the move stands; onto another session it is flagged on both (else
+            // two sessions at one time with no warning anywhere). The management page shows the warning.
             $others = sessions_near($payId, $start);
             booking_update($payId, ['slot' => $start->format(DATE_ATOM), 'moves' => $b['moves'] + 1, 'mail_sent' => 0, 'clash' => $others ? 1 : 0, 'reminded' => 0, 'moved_at' => $now]);
             foreach ($others as $other) booking_update($other, ['clash' => 1]);
@@ -1310,7 +1312,7 @@ function booking_view(array $b, ?DateTimeImmutable $now = null): array
         'started' => $now >= $start, 'refund' => $now <= $deadline,
         'cancelled' => $b['status'] === 'cancelled', 'refunded' => (bool)$b['refund_id'] && !refund_failed($b),
         'refund_failed' => refund_failed($b), 'mailed' => (bool)($b['mail_sent'] ?? 0),
-        // who cancelled: the cancel page says why no money came back (review 17 Nov: it always blamed the 36 hours)
+        // who cancelled: the cancel page says why no money came back (it always blamed the 36 hours)
         'cancelled_by' => $b['status'] === 'cancelled' ? ($b['cancelled_by'] ?: 'client') : null,
         'processing' => in_array($b['status'], ['pending', 'failed'], true),
         'can_move' => $b['status'] === 'booked' && $now <= $deadline];
@@ -1354,7 +1356,7 @@ function send_reminders(?int $now = null): array
     return $done;
 }
 
-/* How long the site keeps what clients typed (owner, 15 Nov; the privacy page says the same):
+/* How long the site keeps what clients typed (owner's choice; the privacy page says the same):
    the "S čím přicházíte" text 30 days after the session, the whole booking (name, contact)
    3 years after it, the general limitation period for claims. Payment records stay in Stripe. */
 const KEEP_NOTE_DAYS = 30, KEEP_BOOKING_YEARS = 3;
@@ -1366,7 +1368,7 @@ function forget_old(?int $now = null): array
         ->modify('-' . KEEP_BOOKING_YEARS . ' years')->format(DATE_ATOM);
     // slots are stored with their Prague offset; julianday() reads the offset, so winter and summer times compare right.
     // The note is in the calendar event too (event_description): it leaves there first, and the booking forgets it
-    // only once Google has it out, so a Google outage just means the next run tries again (17 Nov review).
+    // only once Google has it out, so a Google outage just means the next run tries again.
     $n = db()->prepare("SELECT pay_id, event_id, note FROM bookings WHERE note IS NOT NULL AND julianday(slot) < julianday(?)");
     $n->execute([$noteCut]);
     $forgot = 0;
@@ -1425,11 +1427,11 @@ function sweep(): array
     $paused = mail_paused();   // over the mailbox's limit: reminders and unsent e-mails wait (they go once it ends)
     if (!$paused && ($r = send_reminders())) $done['reminded'] = $r;
     // paid sessions nobody booked. A Stripe failure here is reported at the end: the retries below don't need Stripe's
-    // list and must not wait for it (16 Nov review: one failed list stopped them all)
+    // list and must not wait for it (one failed list stopped them all)
     $stripeError = null;
     try {
         foreach (paid_sessions_recent() as $s) {
-            // only this copy's payments: the test site and the lab share one Stripe test account (14 Nov: the test site's
+            // only this copy's payments: the test site and the lab share one Stripe test account (the test site's
             // first run booked the lab's payments again)
             if (($s['payment_status'] ?? '') === 'paid' && ($s['metadata']['zdroj'] ?? '') === 'web'
                 && session_copy($s) === site_copy() && !booking_get($s['id'])) {
@@ -1448,7 +1450,7 @@ function sweep(): array
     }
     // refunds: those still on their way, and every booking whose payment Stripe refunded in the last days in a way
     // the booking doesn't show (her dashboard, a lost answer, a success that failed later with its webhook lost).
-    // A failure reaches her even without the webhook (17 Nov review, both lists)
+    // A failure reaches her even without the webhook
     try {
         $check = refunds_to_check();
         $check = array_merge($check, refunds_unmatched(REFUND_CHECK_MAX - count($check)));
@@ -1476,7 +1478,7 @@ function sweep(): array
         }
     }
     // a booking whose move is talking to Google is left alone: its new time is not certain yet, and if Google refuses,
-    // it goes back to the old one (17 Nov review: the sweep confirmed a time that never became valid)
+    // it goes back to the old one (the sweep confirmed a time that never became valid)
     $s = db()->prepare("SELECT pay_id, status FROM bookings WHERE (status = 'failed' OR (status = 'pending' AND updated_at < ?)
         OR (status = 'booked' AND mail_sent = 0 AND email IS NOT NULL AND COALESCE(mail_dead, 0) = 0) OR (status = 'booked' AND owner_mailed = 0))
         AND (lock_until IS NULL OR lock_until < ?)");
@@ -1559,7 +1561,7 @@ function refunds_unmatched(int $max): array
     }
     [$code, $list] = stripe('GET', 'refunds', ['limit' => 100, 'created' => ['gte' => time() - SWEEP_LOOKBACK_DAYS * 86400]]);
     if ($code !== 200) throw new RuntimeException('Stripe refund list failed: HTTP ' . $code);
-    // also every refund that changed in those days, however old: Stripe's events name it (17 Nov review, third list:
+    // also every refund that changed in those days, however old: Stripe's events name it (third list:
     // a refund made two weeks ago that failed today, its webhook lost, was outside the list above). The refund as the
     // event saw it is only a hint; refund_reconcile reads the current state.
     [$code, $ev] = stripe('GET', 'events', ['limit' => 100, 'types' => ['refund.updated', 'refund.failed', 'charge.refund.updated'],
@@ -1592,10 +1594,10 @@ function refunds_unmatched(int $max): array
     return array_keys($out);
 }
 
-/* Every completed Checkout Session of the last 3 days, all pages of Stripe's list (16 Nov review: only the first
+/* Every completed Checkout Session of the last 3 days, all pages of Stripe's list (only the first
    100 were read). Stripe lists newest first; a page ends with has_more and the next starts after its last id.
    7 days: longer than Stripe retries a webhook (3 days), so even a server down for most of a week books what was paid
-   meanwhile (17 Nov review, both lists). Still inside BOOK_PAID_MAX_AGE_DAYS. */
+   meanwhile. Still inside BOOK_PAID_MAX_AGE_DAYS. */
 const SWEEP_LOOKBACK_DAYS = 7;
 function paid_sessions_recent(): array
 {
@@ -1613,7 +1615,7 @@ function paid_sessions_recent(): array
 }
 
 /* Which copy of the site a payment belongs to. Payments made before the copies were marked came from the lab ("khg").
-   The webhook and the safety net decide the same way (16 Nov review: they disagreed about unmarked payments). */
+   The webhook and the safety net decide the same way (they disagreed about unmarked payments). */
 function session_copy(array $s): string
 {
     return (string)($s['metadata']['kopie'] ?? 'khg');

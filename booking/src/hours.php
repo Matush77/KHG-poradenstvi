@@ -1,6 +1,6 @@
 <?php
 /* The owner's working hours, kept in our own database and edited only on her hours page (rezervace/hodiny.html).
-   Owner, 14 Nov: editing them must be as easy as Google's booking page or easier; Google's appointment hours can't be
+   Owner: editing them must be as easy as Google's booking page or easier; Google's appointment hours can't be
    read through the API, and writing repeating Google events with exceptions from a page would be fragile.
 
    hours_week  forma, weekday (0 = Sunday) -> the hours open every week ([9, 10, 14] = sessions at 9:00, 10:00, 14:00)
@@ -10,9 +10,9 @@
    Her own Google calendar still blocks time (doctor, holiday): free_slots reads it as busy, as before. */
 declare(strict_types=1);
 
-const OWNER_FIRST_HOUR = 8;    // the hours page offers 8:00 ... 17:00 (owner, 14 Nov: nothing after 18:00)
+const OWNER_FIRST_HOUR = 8;    // the hours page offers 8:00 ... 17:00 (owner: nothing after 18:00)
 const OWNER_LAST_HOUR = 17;
-// how soon and how far ahead clients can book: set on the hours page (owner, 18 Nov: 4 hours, as on her Google
+// how soon and how far ahead clients can book: set on the hours page (owner: 4 hours, as on her Google
 // in-person page), stored in state; booking.env's MIN_NOTICE_HOURS / BOOK_AHEAD_DAYS only until she first saves them
 const NOTICE_CHOICES = [1, 2, 4, 8, 12, 24, 48];
 const AHEAD_CHOICES = [28, 42, 56, 70, 84, 112, 182];
@@ -33,8 +33,8 @@ function hours_clean($list): array
         if (!is_int($h) || $h < OWNER_FIRST_HOUR || $h > OWNER_LAST_HOUR) throw new ClientError('Neplatná hodina.', 400);
         $out[$h] = $h;
     }
-    sort($out);
-    return array_values($out);
+    sort($out);   // sort() also renumbers the keys
+    return $out;
 }
 
 function hours_week(): array
@@ -153,7 +153,7 @@ function busy_hours(array $busy, DateTimeImmutable $from, DateTimeImmutable $to)
     return $out;
 }
 
-/* Busy hours from her Google calendar and the bookings calendar, for the hours page (owner, 16 Nov: Google-booked
+/* Busy hours from her Google calendar and the bookings calendar, for the hours page (owner: Google-booked
    clients and her own events showed there as open hours). Free/busy only: no names, no titles. The page puts its own
    bookings over these. null when Google can't be read: the page says so instead of showing the hours as free. */
 function hours_busy(?DateTimeImmutable $now = null): ?array

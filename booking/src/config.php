@@ -53,7 +53,7 @@ function cfg(): array
         'calendar' => $env['BOOKING_CALENDAR'] ?? ($json('google-test-calendar.json')['id'] ?? ''),
         // the owner's calendars read as busy/free only
         'busy_calendars' => array_values(array_filter(explode(',', $env['BUSY_CALENDARS'] ?? 'primary'))),
-        // where her working hours come from: 'db' = her hours page (owner, 14 Nov), 'google' = the calendars below
+        // where her working hours come from: 'db' = her hours page (owner's choice), 'google' = the calendars below
         'hours_source' => ($env['HOURS_SOURCE'] ?? 'db') === 'google' ? 'google' : 'db',
         // the shared password of the hours page, as a password_hash() (tools/owner-password.php sets it)
         'owner_password' => is_file("$dir/owner-password") ? trim((string)file_get_contents("$dir/owner-password")) : '',
@@ -63,7 +63,7 @@ function cfg(): array
             'osobne' => $env['HOURS_OSOBNE'] ?? ($json('google-hours-calendars.json')['osobne'] ?? ''),
         ],
         'min_notice_hours' => (int)($env['MIN_NOTICE_HOURS'] ?? 4),    // nothing bookable sooner; the hours page overrides both
-        'book_ahead_days' => (int)($env['BOOK_AHEAD_DAYS'] ?? 70),     // owner, 13 Nov
+        'book_ahead_days' => (int)($env['BOOK_AHEAD_DAYS'] ?? 70),     // owner's choice
         'skip_public_holidays' => ($env['SKIP_PUBLIC_HOLIDAYS'] ?? '1') === '1',
         'secret' => is_file("$dir/booking-secret") ? trim((string)file_get_contents("$dir/booking-secret")) : '',
         'db' => $env['BOOKING_DB'] ?? "$dir/booking.sqlite",
@@ -72,7 +72,7 @@ function cfg(): array
         'booking_page' => $env['BOOKING_PAGE'] ?? '/rezervace.html',
         'cancel_page' => $env['CANCEL_PAGE'] ?? '/rezervace/zruseni.html',
         'owner_page' => $env['OWNER_PAGE'] ?? '/rezervace/sprava.html',   // the owner's links in "Nová rezervace"
-        // sending: Google Workspace's SMTP relay (since 17 Nov; before: the hosting's mailbox, smtp.stackmail.com),
+        // sending: Google Workspace's SMTP relay (not the hosting's mailbox),
         // signed in as her account, sent from its alias rezervace@; the app password only in smtp.env (chmod 600)
         'smtp' => ['host' => $env['SMTP_HOST'] ?? 'smtp-relay.gmail.com', 'port' => (int)($env['SMTP_PORT'] ?? 587),
             'user' => $env['SMTP_USER'] ?? 'kristyna@khgporadenstvi.cz', 'pass' => $env['SMTP_PASS'] ?? ''],
@@ -86,17 +86,17 @@ function cfg(): array
         'hold_minutes' => 30,                                     // Stripe's shortest Checkout expiry
         'holds_per_visitor' => 3,                                 // open payments at once from one IP; a 4th frees the oldest
         'remind_day_hours' => 24,                                 // reminder e-mails, like Google's booking page sends today:
-        'remind_soon_minutes' => 10,                              // a day before and just before (owner, 14 Nov)
+        'remind_soon_minutes' => 10,                              // a day before and just before (owner's choice)
     ];
     if ($c['mode'] !== 'live' && isset($env['LAB_FREE_CANCEL_HOURS'])) $c['free_cancel_hours'] = (int)$env['LAB_FREE_CANCEL_HOURS'];
     if ($c['mode'] !== 'live' && !preg_match('/^(sk|rk)_test_/', $c['stripe_sk'])) {
         throw new RuntimeException('Lab mode refuses Stripe keys that are not test keys.');
     }
-    // and the other way round (17 Nov review): the live site with test keys would book clients who paid with a test card
+    // and the other way round: the live site with test keys would book clients who paid with a test card
     if ($c['mode'] === 'live' && !preg_match('/^(sk|rk)_live_/', $c['stripe_sk'])) {
         throw new RuntimeException('Live mode refuses Stripe keys that are not live keys.');
     }
-    // 16 Nov test run: without it every e-mail link would point at http://127.0.0.1:8820
+    // without it every e-mail link would point at http://127.0.0.1:8820
     if ($c['mode'] === 'live' && !preg_match('#^https://[^/]+#', $c['site'])) {
         throw new RuntimeException('Live mode needs SITE_URL=https://… in booking.env.');
     }

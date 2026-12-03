@@ -1,5 +1,5 @@
 <?php
-/* Sign-in to the owner's hours page. One shared password (owner, 14 Nov) for the owner, the site's admin and their
+/* Sign-in to the owner's hours page. One shared password (owner's choice) for the owner, the site's admin and their
    devices (PC on Windows and Ubuntu, phones). Each browser signs in once and is remembered for a year by a random
    cookie; only its hash is stored. The page lists the devices, each can be signed out, and a new password signs
    out all of them. Wrong passwords are slowed down per visitor and overall. */
@@ -9,7 +9,7 @@ const OWNER_COOKIE = 'khg_hodiny';
 const OWNER_DEVICE_DAYS = 365;
 const LOGIN_FAILS_VISITOR = 5;     // per visitor in 15 minutes
 const LOGIN_FAILS_ALL = 300;       // everyone together in an hour (many addresses guessing); high, so a stranger
-                                   // can't lock her out of a new sign-in with 30 guesses (16 Nov)
+                                   // can't lock her out of a new sign-in with 30 guesses
 
 /* "Chrome · Windows": enough to tell her devices apart in the list, nothing more is kept. */
 function device_label(string $ua): string
@@ -41,7 +41,7 @@ function owner_login(string $password, string $ua, string $who, ?int $now = null
     $s->execute([$who, $now - 900]);
     $mine = (int)$s->fetchColumn();
     // a read left open keeps its snapshot, and a write after it then fails at once with "database is locked" when
-    // another request wrote meanwhile (16 Nov review: five of six sign-ins at once failed). Closed before any write.
+    // another request wrote meanwhile (five of six sign-ins at once failed). Closed before any write.
     $s->closeCursor();
     $all = (int)$pdo->query('SELECT COUNT(*) FROM login_fails')->fetchColumn();
     if ($mine >= LOGIN_FAILS_VISITOR || $all >= LOGIN_FAILS_ALL) {

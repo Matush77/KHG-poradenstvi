@@ -14,7 +14,7 @@ if (!lab()) exit("Lab only.\n");
 $c = cfg();
 if ($c['smtp']['pass'] === '') exit("SMTP_PASS is empty in {$c['dir']}/smtp.env\n");
 if (!$c['lab_mail_to']) exit("LAB_MAIL_TO is empty in {$c['dir']}/smtp.env\n");
-$to = strtolower($argv[1] ?? $c['lab_mail_to'][0]);
+$to = strtolower($_SERVER['argv'][1] ?? $c['lab_mail_to'][0]);
 if (!in_array($to, $c['lab_mail_to'], true)) exit("$to is not in LAB_MAIL_TO.\n");
 $start = slot_start((new DateTimeImmutable('+10 days'))->format('Y-m-d'), '14:00');
 $b = ['pay_id' => 'cs_test_mailtest', 'forma' => 'online', 'name' => 'Test Klient', 'email' => $to, 'phone' => null,

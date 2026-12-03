@@ -10,7 +10,7 @@ require __DIR__ . '/../src/config.php';
 require __DIR__ . '/../src/store.php';
 require __DIR__ . '/../src/booking.php';
 
-if (in_array('--generate', $argv, true)) {
+if (in_array('--generate', $_SERVER['argv'], true)) {
     $words = ['jablko', 'lampa', 'kolo', 'mrak', 'pero', 'okno', 'strom', 'vlak', 'sova', 'hrnek', 'most', 'louka', 'kamen', 'drak',
         'zahrada', 'lodka', 'kniha', 'houba', 'motyl', 'vlna', 'kotva', 'sklo', 'rybnik', 'trava', 'hvezda', 'medved', 'pisek', 'kytara'];
     $pw = implode('-', array_map(fn() => $words[random_int(0, count($words) - 1)], range(1, 4))) . '-' . random_int(10, 99);
@@ -28,4 +28,4 @@ chmod($file, 0600);
 $n = db()->exec('UPDATE owner_devices SET revoked_at = ' . time() . ' WHERE revoked_at IS NULL');
 log_line('OWNER_PASSWORD_SET', ['signed_out' => $n]);
 echo "Heslo nastaveno, odhlášeno zařízení: $n.\n";
-if (in_array('--generate', $argv, true)) echo "Heslo: $pw\n";
+if (in_array('--generate', $_SERVER['argv'], true)) echo "Heslo: $pw\n";

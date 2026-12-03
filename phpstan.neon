@@ -1,0 +1,17 @@
+# PHPStan for the booking back end (booking/). CI runs it on every push; locally: phpstan analyse
+# Level 5: wrong types passed between functions, dead conditions, undefined variables. Level 6 would add array
+# shapes to every function (~155 docblocks): a later step. booking/tests/ is left out: the fakes there change
+# variables through closures by reference, which PHPStan cannot follow (only false findings).
+parameters:
+    level: 5
+    phpVersion: 80400
+    paths:
+        - booking
+    excludePaths:
+        - booking/tests
+    ignoreErrors:
+        # PHPStan assumes $_SERVER['HTTPS'] is always set; it is not on plain HTTP or the command line
+        -
+            identifier: nullCoalesce.offset
+            path: booking/src/config.php
+            count: 1

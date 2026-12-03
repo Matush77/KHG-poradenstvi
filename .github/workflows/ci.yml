@@ -33,9 +33,13 @@ jobs:
           php-version: '8.4'
           extensions: sqlite3, pdo_sqlite, curl, mbstring, openssl
           coverage: none
+          tools: phpstan:2.3
 
       - name: Pages in step and indexable (check-indexing.py)
         run: python3 scripts/check-indexing.py
+
+      - name: Booking static analysis (PHPStan, phpstan.neon)
+        run: phpstan analyse --no-progress --error-format=github
 
       - name: Booking tests (offline, dummy keys)
         run: |

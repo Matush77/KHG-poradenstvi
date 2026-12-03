@@ -1,6 +1,6 @@
 <?php
 /* A small SMTP client: TLS (465) or STARTTLS (587), AUTH LOGIN, one message per connection.
-   Google Workspace's SMTP relay (smtp-relay.gmail.com, since 17 Nov), sending as rezervace@khgporadenstvi.cz,
+   Google Workspace's SMTP relay (smtp-relay.gmail.com), sending as rezervace@khgporadenstvi.cz,
    an alias of her Workspace account. No library: openssl and streams only. */
 declare(strict_types=1);
 

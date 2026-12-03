@@ -15,7 +15,7 @@ function db(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 10]);
     if ($new) @chmod($path, 0600);
     // Rollback journal, not WAL: the hosting keeps files on network storage, and its SSH, web and cron run on different
-    // machines. WAL's shared memory works on one machine only; on 18 Nov a write over SSH while a webhook wrote
+    // machines. WAL's shared memory works on one machine only; a write over SSH while a webhook wrote once
     // corrupted the test database. The rollback journal locks through the file itself. A database still in WAL
     // switches only while no one else has it open: if it is busy, a later request does it.
     if (strtolower((string)$pdo->query('PRAGMA journal_mode')->fetchColumn()) !== 'delete') {
@@ -39,14 +39,14 @@ function db(): PDO
         error TEXT,
         created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
     // what the client wrote in "S čím přicházíte", from the checkout until the booking takes it over (never in Stripe).
-    // Since 16 Nov the booking also copies it into the calendar event's description, as Google's booking pages did
+    // The booking also copies it into the calendar event's description, as Google's booking pages did
     // (event_description); the client, the only guest, sees their own words there. forget_old() clears the booking's
-    // copy, not the event's (17 Nov review: owner to decide).
+    // copy, not the event's (owner to decide).
     $pdo->exec('CREATE TABLE IF NOT EXISTS notes (pay_id TEXT PRIMARY KEY, note TEXT NOT NULL, created_at INTEGER NOT NULL)');
     // e-mails that must reach someone (cancellations, alerts to her): kept until sent, the safety net retries
     $pdo->exec('CREATE TABLE IF NOT EXISTS mail_queue (name TEXT PRIMARY KEY, pay_id TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL)');
     // columns added after the first version. Several requests may start at once on a fresh deploy and all see the
-    // same column missing (16 Nov review: "duplicate column" errors): the check is repeated under the write lock,
+    // same column missing ("duplicate column" errors): the check is repeated under the write lock,
     // so one request adds them and the others find them there.
     $missing = fn() => array_filter(db_columns_missing($pdo), fn($cols) => $cols !== []);
     if ($missing()) {
@@ -89,7 +89,7 @@ function db_columns_missing(PDO $pdo): array
             // sends it, see mail_claim); mail_dead: the client's address refused the confirmation for good
             'mail_try' => 'INTEGER', 'owner_try' => 'INTEGER', 'mail_dead' => 'INTEGER DEFAULT 0',
             // payment_intent / amount: the Stripe payment behind the booking and what was paid (in hellers), to compare
-            // all its refunds with (17 Nov review, second list); older bookings get them from Stripe on first need
+            // all its refunds with; older bookings get them from Stripe on first need
             'payment_intent' => 'TEXT', 'amount' => 'INTEGER'],
         // tried_at: someone is sending this queued e-mail right now (see mail_claim)
         'mail_queue' => ['tried_at' => 'INTEGER'],
@@ -122,7 +122,7 @@ function state_set(string $k, string $v): void
 const BACKUP_KEEP_DAYS = 14;
 
 /* A copy of the database for $day (Y-m-d) in backups/ next to it, checked before it counts; copies older than
-   BACKUP_KEEP_DAYS go. After 18 Nov (the test database corrupted on network storage) this is what is left to go back to:
+   BACKUP_KEEP_DAYS go. Network storage has corrupted a database before; this is what is left to go back to:
    Stripe and Google keep the payments and events, but not her hours, the notes or the e-mail queue.
    VACUUM INTO reads the database like any reader (no lock held against the site) and writes a whole, compact copy. */
 function db_backup(string $day): string
